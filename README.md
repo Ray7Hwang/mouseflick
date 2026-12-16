@@ -25,7 +25,7 @@ never leaves the mouse.
 - **It stays.** Should the gestures ever crash, a small guard process has them back
   within a second or two; a lost mouse hook is put back by itself.
 - **You do not notice it.** About 3 MB of memory for the gestures and 2 MB for
-  the guard; no work at all while the mouse does not move. The settings window
+  the guard; no CPU time to speak of, even while the mouse moves. The settings window
   is a process of its own and takes nothing when it is closed.
 - **It reads your hand.** Tilted lines and scrawled letters are understood, and
   a stroke it is not sure of does nothing instead of something wrong.
