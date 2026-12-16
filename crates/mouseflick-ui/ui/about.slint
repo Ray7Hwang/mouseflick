@@ -1,0 +1,58 @@
+import { AboutSlint } from "std-widgets.slint";
+import { App } from "state.slint";
+import { Theme } from "theme.slint";
+import { Button, Label, Quiet } from "widgets.slint";
+
+export component AboutPage inherits Rectangle {
+    VerticalLayout {
+        alignment: center;
+        spacing: 8px;
+        padding-bottom: 40px;
+        HorizontalLayout {
+            alignment: center;
+            Image {
+                width: 72px;
+                height: 72px;
+                source: @image-url("../../../assets/icon.svg");
+            }
+        }
+        Label {
+            text: "MouseFlick " + App.version;
+            font-size: Theme.title;
+            font-weight: 600;
+            horizontal-alignment: center;
+        }
+        Quiet {
+            text: App.t.tagline;
+            horizontal-alignment: center;
+        }
+        Rectangle { height: 10px; }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+            Button {
+                text: App.t.check-updates;
+                enabled: !App.checking;
+                clicked => { App.check-updates(); }
+            }
+            if App.update-found: Button {
+                text: App.t.open-page;
+                primary: true;
+                clicked => { App.open-link(); }
+            }
+        }
+        Quiet {
+            text: App.update-note;
+            font-size: Theme.small;
+            horizontal-alignment: center;
+        }
+        Rectangle { height: 14px; }
+        HorizontalLayout {
+            alignment: center;
+            AboutSlint {
+                width: 150px;
+                height: 70px;
+            }
+        }
+    }
+}

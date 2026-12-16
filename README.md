@@ -1,0 +1,114 @@
+<div align="center">
+
+<img src="assets/icon.svg" alt="" width="96">
+
+# MouseFlick
+
+**Mouse gestures for Windows, small and steady.**
+
+[![CI](https://github.com/Ray7Hwang/mouseflick/actions/workflows/ci.yml/badge.svg)](https://github.com/Ray7Hwang/mouseflick/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Ray7Hwang/mouseflick)](https://github.com/Ray7Hwang/mouseflick/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+English | [繁體中文](README.zh-TW.md) | [简体中文](README.zh-CN.md)
+
+</div>
+
+Hold the right mouse button, draw a line, let go: copy, paste, go back, undo,
+put the window on half of the screen. It works in every program, and your hand
+never leaves the mouse.
+
+![Gestures that resize a window, undo and redo](docs/images/demo.gif)
+
+## Why MouseFlick
+
+- **It stays.** Should the gestures ever crash, a small guard process has them back
+  within a second or two; a lost mouse hook is put back by itself.
+- **You do not notice it.** About 3 MB of memory for the gestures and 2 MB for
+  the guard; no work at all while the mouse does not move. The settings window
+  is a process of its own and takes nothing when it is closed.
+- **It reads your hand.** Tilted lines and scrawled letters are understood, and
+  a stroke it is not sure of does nothing instead of something wrong.
+- **It keeps to itself.** No account, no telemetry, no background updates. It
+  goes online only when you press *Check for updates*.
+- **One file.** No installer and nothing else to install. Written in Rust, with
+  a [Slint](https://slint.dev) interface drawn by the CPU.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
+  <img src="docs/images/overview-light.png" alt="The overview: state, number of gestures, pointer speed, the gestures used most and a place to try one" width="735">
+</picture>
+
+## Getting started
+
+1. Download `MouseFlick.exe` from the
+   [latest release](https://github.com/Ray7Hwang/mouseflick/releases/latest) and
+   put it where it can stay, such as `C:\Program Files\MouseFlick`.
+2. Start it. Windows asks once for administrator rights; with them, gestures also
+   work in programs that run as administrator. From then on MouseFlick starts with
+   Windows, without asking.
+3. Hold the right button anywhere and draw.
+
+The file is not signed, so Windows SmartScreen may warn about it: choose
+*More info*, then *Run anyway*. The release page has its SHA-256 checksum.
+
+You need 64-bit Windows 10 or 11. To update, quit MouseFlick from the tray menu and
+replace the file. To remove it, untick *Start with Windows* in that menu, quit, and
+delete the file and the `config` folder beside it.
+
+## The gestures you start with
+
+| Draw | Does | Draw | Does |
+|---|---|---|---|
+| ↑ | Copy | ↑ ← | Undo |
+| ↓ | Paste | ↑ → | Redo |
+| ← | Back | ↑ ↓ | Refresh |
+| → | Forward | **S** | Save |
+| ↗ | Maximize or restore | **C** | Close the window |
+| ↙ | Minimize | **C**, from the bottom | Close the tab |
+| ↖ | A third of the screen | ↙ ↗ | Show the desktop |
+| ↘ | Two thirds of the screen | Wheel | Page up, page down |
+| ↘ ↖ | Half of the screen |  |  |
+
+A window put on a part of the screen goes to the side it is nearer to; on an
+upright screen, to the top or the bottom. Hold <kbd>Ctrl</kbd> to use the right
+button as usual for dragging. To cancel a gesture, stop moving for a moment.
+
+## Make it yours
+
+Double-click the tray icon for the settings. Record a shortcut by pressing it, draw a new
+gesture over an old one, double-click a name to change it. Everything can be undone.
+
+- **Actions**: keys, text, programs and links, windows, mouse clicks, media keys,
+  volume, messages, and several steps in a row.
+- **Gestures**: eight directions and their combinations, letters, shapes of your
+  own, the wheel and the other mouse buttons.
+- **Programs**: actions for one program only, and programs that are left alone.
+- **Pointer speed**: remembered for every mouse, and set when you change mice.
+- **Coming from StrokeIt?** Import your `.sxp` or `.cfg` file and `STROKES.BIN`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/actions-dark.png">
+  <img src="docs/images/actions-light.png" alt="The list of actions, each with its gesture and keys" width="735">
+</picture>
+
+## Building it yourself
+
+With the [Rust toolchain](https://rustup.rs) and the Visual Studio Build Tools:
+
+```sh
+git clone https://github.com/Ray7Hwang/mouseflick
+cd mouseflick
+cargo build --release    # target/release/MouseFlick.exe
+```
+
+[ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it works,
+[CONTRIBUTING.md](CONTRIBUTING.md) how to help, and [SECURITY.md](SECURITY.md) how
+to report a security problem.
+
+## License
+
+[MIT](LICENSE). The interface uses Slint under its
+[Royalty-free License 2.0](https://github.com/slint-ui/slint/blob/master/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md).
+
+MouseFlick is not affiliated with StrokeIt.

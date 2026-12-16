@@ -1,0 +1,44 @@
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+repository = "https://github.com/Ray7Hwang/mouseflick"
+authors = ["Ray Hwang"]
+
+[workspace.dependencies]
+slint = { version = "1.19.1", default-features = false, features = [
+    "accessibility",
+    "backend-winit",
+    "compat-1-2",
+    "renderer-software",
+    "software-renderer-path",
+    "std",
+] }
+slint-build = "1.19.1"
+mouseflick-core = { path = "crates/mouseflick-core" }
+mouseflick-win = { path = "crates/mouseflick-win" }
+mouseflick-ui = { path = "crates/mouseflick-ui" }
+serde = { version = "1.0.229", features = ["derive"] }
+toml = "1.2.1"
+windows = "0.62.2"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "warn"
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = true
+
+# The recognizer runs on every stroke; a little code size buys it speed.
+[profile.release.package.mouseflick-core]
+opt-level = 3

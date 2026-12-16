@@ -1,0 +1,6 @@
+/target
+**/*.rs.bk
+# Local settings and logs never belong in the repository.
+/config
+*.log
+.env

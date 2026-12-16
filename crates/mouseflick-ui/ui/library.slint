@@ -1,0 +1,219 @@
+import { App, Form, Pad } from "state.slint";
+import { Tile } from "types.slint";
+import { Theme } from "theme.slint";
+import { DrawingPad } from "pad.slint";
+import { FormView } from "form.slint";
+import { Button, Card, Field, GestureView, IconButton, Icons, Label, Press, Quiet, Scroll } from "widgets.slint";
+
+component TileView inherits Press {
+    in property <Tile> tile;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: root.tile.picked ? Theme.accent : root.hover ? Theme.quiet : Theme.line;
+    background: root.tile.picked ? Theme.tint : Theme.card;
+    animate border-color, background { duration: Theme.quick; }
+    label: root.tile.title;
+    clicked => { App.pick-tile(root.tile.name); }
+    VerticalLayout {
+        padding: 2px;
+        alignment: center;
+        spacing: 1px;
+        HorizontalLayout {
+            alignment: center;
+            GestureView {
+                width: 40px;
+                height: 40px;
+                glyph: root.tile.glyph;
+                ink: root.tile.on ? Theme.gesture : Theme.quiet;
+                opacity: root.tile.on ? 1 : 0.5;
+            }
+        }
+        Label {
+            text: root.tile.title;
+            font-size: 11.5px * Theme.scale;
+            horizontal-alignment: center;
+        }
+        Quiet {
+            text: root.tile.note;
+            font-size: 11px * Theme.scale;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+component Tiles inherits Card {
+    VerticalLayout {
+        padding: 16px;
+        padding-right: 8px;
+        padding-bottom: 8px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 8px;
+            padding-right: 8px;
+            Field {
+                horizontal-stretch: 1;
+                clearable: true;
+                placeholder: App.t.search-gestures;
+                edited(text) => { App.search-gestures(text); }
+            }
+            IconButton {
+                size: Theme.control;
+                icon: Icons.plus;
+                ink: Theme.accent;
+                label: App.t.new-gesture;
+                clicked => { App.new-gesture(); }
+            }
+        }
+        place := Scroll {
+            property <length> between: 8px;
+            property <int> columns: Theme.scale > 1.2 ? 4 : 5;
+            property <length> tile: (self.width - 10px - (self.columns - 1) * self.between) / self.columns;
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: start;
+                for group in App.tiles: VerticalLayout {
+                    Quiet {
+                        height: 30px * Theme.scale;
+                        text: group.title;
+                        font-size: Theme.small;
+                    }
+                    Rectangle {
+                        property <length> tall: 92px * Theme.scale;
+                        height: ceil(group.tiles.length / place.columns) * (self.tall + place.between);
+                        for tile[i] in group.tiles: TileView {
+                            x: mod(i, place.columns) * (place.tile + place.between);
+                            y: floor(i / place.columns) * (parent.tall + place.between);
+                            width: place.tile;
+                            height: parent.tall;
+                            tile: tile;
+                        }
+                    }
+                }
+                if App.tiles.length == 0: Quiet {
+                    height: 80px;
+                    text: App.t.nothing-found;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+component Detail inherits Card {
+    VerticalLayout {
+        padding: 16px;
+        padding-right: 8px;
+        Scroll {
+            vertical-stretch: 1;
+            VerticalLayout {
+                padding-right: 10px;
+                spacing: 12px;
+                HorizontalLayout {
+                    spacing: 14px;
+                    Press {
+                        width: 84px;
+                        height: 84px;
+                        border-radius: 8px;
+                        background: Theme.hover;
+                        label: App.t.replay;
+                        clicked => { picture.play(); }
+                        picture := GestureView {
+                            width: 60px;
+                            height: 60px;
+                            weight: 1.6;
+                            glyph: App.detail.glyph;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        Label {
+                            text: App.detail.title;
+                            font-size: 15px * Theme.scale;
+                            font-weight: 600;
+                        }
+                        Quiet {
+                            text: App.detail.note;
+                            font-size: Theme.small;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+                DrawingPad {
+                    height: 170px;
+                    pad: Pad.learn;
+                    note: App.learn-note;
+                }
+                if App.learn-result != "" : Quiet {
+                    text: App.learn-result;
+                    wrap: word-wrap;
+                }
+                if App.can-learn || App.guesses.length > 0: HorizontalLayout {
+                    alignment: start;
+                    spacing: 6px;
+                    if App.can-learn: Button {
+                        text: App.t.learn;
+                        primary: true;
+                        clicked => { App.learn(); }
+                    }
+                    for guess in App.guesses: Button {
+                        text: guess.title;
+                        clicked => { App.pick-tile(guess.name); }
+                    }
+                }
+                if App.samples.length > 0: Label {
+                    text: App.t.samples;
+                    font-weight: 600;
+                }
+                if App.samples.length > 0: samples := Rectangle {
+                    property <int> columns: max(1, floor((self.width + 8px) / 60px));
+                    height: ceil(App.samples.length / self.columns) * 60px - 8px;
+                    for sample[i] in App.samples: Rectangle {
+                        x: mod(i, samples.columns) * 60px;
+                        y: floor(i / samples.columns) * 60px;
+                        width: 52px;
+                        height: 52px;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.line;
+                        GestureView {
+                            width: 36px;
+                            height: 36px;
+                            glyph: sample;
+                        }
+                        over := TouchArea { }
+                        gone := IconButton {
+                            x: parent.width - 20px;
+                            y: 2px;
+                            size: 18px;
+                            icon: Icons.close;
+                            label: App.t.remove;
+                            opacity: over.has-hover || self.hover || self.focused ? 1 : 0;
+                            clicked => { App.remove-sample(i); }
+                        }
+                    }
+                }
+                FormView {
+                    narrow: true;
+                    form: Form.gesture;
+                    groups: App.entry;
+                }
+            }
+        }
+    }
+}
+
+export component LibraryPage inherits Rectangle {
+    HorizontalLayout {
+        padding: 4px;
+        padding-left: 8px;
+        padding-right: 18px;
+        padding-bottom: 18px;
+        spacing: 12px;
+        Tiles {
+            width: (root.width - 38px) * 0.58;
+        }
+        Detail { }
+    }
+}

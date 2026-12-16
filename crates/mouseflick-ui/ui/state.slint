@@ -1,0 +1,144 @@
+// Everything the window shows and everything it can ask for. The Rust side
+// fills the properties in and answers the callbacks; no decisions are made
+// here.
+
+import {
+    ActionRow, Chip, DialogText, Fact, FormGroup, Glyph, Labels, LibraryDetail, MenuItem, Tile, TileGroup, TopRow
+} from "types.slint";
+
+export enum Page { overview, actions, library, preferences, about }
+
+/// What the right half of the actions page shows.
+export enum Side { gesture, commands, program }
+
+/// Where a stroke is drawn.
+export enum Pad { none, try-it, redraw, learn }
+
+/// Which form an edit belongs to.
+export enum Form { commands, program, gesture, preferences }
+
+export global App {
+    in property <Labels> t;
+    in-out property <Page> page;
+    callback go(page: Page);
+
+    // The background program.
+    in property <bool> paused;
+    in property <bool> running: true;
+    in property <string> state;
+    in property <string> state-hint;
+    callback toggle-pause();
+
+    // The overview.
+    in property <string> fired;
+    in property <[TopRow]> top;
+    callback open-action(index: int);
+
+    // The pointer speed.
+    in property <int> speed: 10;
+    in property <string> speed-note;
+    callback set-speed(speed: int);
+
+    // The actions.
+    in property <string> scope;
+    in property <bool> scope-is-program;
+    in property <[ActionRow]> actions;
+    in property <int> actions-in-all;
+    /// The picked action, or -1.
+    in property <int> current: -1;
+    /// The action whose name is being edited, or whose keys are recorded.
+    in property <int> renaming: -1;
+    in property <int> recording: -1;
+    /// The keys held so far.
+    in property <string> recorded;
+    callback search-actions(text: string);
+    callback pick(index: int);
+    callback step(by: int);
+    callback toggle-action(index: int);
+    callback rename(index: int);
+    callback renamed(index: int, name: string);
+    callback rename-cancelled();
+    callback record(index: int);
+    callback set-part(index: int, part: int);
+    callback new-action();
+    callback open-program();
+    /// What was done to the action: see `Shortcut` on the Rust side.
+    callback shortcut(key: string, control: bool, shift: bool, alt: bool) -> bool;
+
+    // The right half.
+    in property <Side> side;
+    in property <Glyph> glyph;
+    in property <int> replay;
+    in property <string> gesture;
+    in property <string> uses;
+    in property <[Chip]> gestures;
+    in property <[Fact]> facts;
+    in property <bool> redrawing;
+    callback pick-gesture(index: int);
+    callback redraw();
+    callback stop-editing();
+
+    // Forms.
+    in property <string> form-title;
+    in property <[FormGroup]> form;
+    in property <[FormGroup]> settings;
+    in property <[FormGroup]> entry;
+    callback edit(form: Form, group: int, id: int, text: string);
+    callback leave(form: Form, group: int, id: int);
+    callback switched(form: Form, group: int, id: int, on: bool);
+    callback chosen(form: Form, group: int, id: int, index: int);
+    callback pressed(form: Form, group: int, id: int);
+    callback move-group(form: Form, group: int, by: int);
+
+    // The library.
+    in property <[TileGroup]> tiles;
+    in property <LibraryDetail> detail;
+    in property <[Glyph]> samples;
+    /// What the stroke on the pad may be.
+    in property <[Tile]> guesses;
+    in property <bool> can-learn;
+    in property <string> learn-result;
+    callback search-gestures(text: string);
+    callback pick-tile(name: string);
+    callback new-gesture();
+    callback remove-sample(index: int);
+    callback learn();
+
+    // Drawing.
+    in property <Pad> pad;
+    in property <string> stroke;
+    in property <string> try-note;
+    in property <string> redraw-note;
+    in property <string> learn-note;
+    callback pen-down(pad: Pad, x: length, y: length);
+    callback pen-move(x: length, y: length);
+    callback pen-up();
+
+    // About.
+    in property <string> version;
+    in property <string> update-note;
+    in property <bool> update-found;
+    in property <bool> checking;
+    callback check-updates();
+    callback open-link();
+
+    // Over everything.
+    in property <[MenuItem]> menu;
+    in property <bool> menu-open;
+    in property <length> menu-x;
+    in property <length> menu-y;
+    /// Open above this line if there is no room below.
+    in property <length> menu-top;
+    callback open-menu(kind: string, index: int, x: length, y: length, h: length);
+    callback menu-chosen(id: int);
+    callback close-menu();
+    in property <DialogText> dialog;
+    callback dialog-answer(index: int);
+    in property <string> toast;
+    in property <bool> toast-undo;
+    in property <bool> toast-shown;
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    callback undo();
+    callback redo();
+}

@@ -1,0 +1,305 @@
+import { App, Pad } from "state.slint";
+import { Theme } from "theme.slint";
+import { DrawingPad } from "pad.slint";
+import { Card, GestureView, IconButton, Icons, Label, Press, Quiet } from "widgets.slint";
+
+/// The slider of Windows' own mouse settings: 1 to 20.
+component SpeedSlider inherits Rectangle {
+    property <length> room: self.width - 20px;
+    property <bool> held: touch.pressed;
+    height: 28px;
+    accessible-role: slider;
+    accessible-label: App.t.speed;
+    accessible-value: App.speed;
+    accessible-value-minimum: 1;
+    accessible-value-maximum: 20;
+    accessible-value-step: 1;
+    accessible-action-increment => { App.set-speed(App.speed + 1); }
+    accessible-action-decrement => { App.set-speed(App.speed - 1); }
+    forward-focus: keys;
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == Key.LeftArrow || e.text == Key.DownArrow) {
+                App.set-speed(App.speed - 1);
+                return accept;
+            }
+            if (e.text == Key.RightArrow || e.text == Key.UpArrow) {
+                App.set-speed(App.speed + 1);
+                return accept;
+            }
+            return reject;
+        }
+    }
+    Rectangle {
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.track;
+    }
+    Rectangle {
+        x: 0px;
+        width: knob.x + 10px;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.accent;
+    }
+    knob := Rectangle {
+        x: root.room * (App.speed - 1) / 19;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: Theme.thumb;
+        border-width: 1px;
+        border-color: keys.has-focus ? Theme.accent : Theme.thumb-edge;
+        animate x { duration: root.held ? 40ms : 220ms; easing: ease-out; }
+        Rectangle {
+            width: touch.pressed ? 8px : touch.has-hover ? 13px : 10px;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: Theme.accent;
+            animate width { duration: Theme.quick; }
+        }
+    }
+    touch := TouchArea {
+        function follow() {
+            App.set-speed(clamp(round((self.mouse-x - 10px) / root.room * 19) + 1, 1, 20));
+        }
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                self.follow();
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                self.follow();
+            }
+        }
+    }
+}
+
+component SpeedCard inherits Card {
+    property <length> turned;
+    TouchArea {
+        scroll-event(e) => {
+            if (e.delta-y != 0) {
+                App.set-speed(App.speed + (e.delta-y > 0 ? 1 : -1));
+            }
+            return accept;
+        }
+    }
+    VerticalLayout {
+        padding: 12px;
+        padding-left: 16px;
+        padding-right: 16px;
+        alignment: center;
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 8px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Label {
+                    text: App.t.speed;
+                    font-weight: 600;
+                }
+                Quiet {
+                    text: App.speed-note;
+                    font-size: Theme.small;
+                    wrap: word-wrap;
+                }
+            }
+            Label {
+                text: App.speed;
+                font-size: 22px * Theme.scale;
+                font-weight: 600;
+                horizontal-alignment: right;
+                min-width: 30px * Theme.scale;
+            }
+        }
+        HorizontalLayout {
+            spacing: 4px;
+            IconButton {
+                icon: Icons.minus;
+                label: App.t.slower;
+                clicked => { App.set-speed(App.speed - 1); }
+            }
+            SpeedSlider { }
+            IconButton {
+                icon: Icons.plus;
+                label: App.t.faster;
+                clicked => { App.set-speed(App.speed + 1); }
+            }
+        }
+    }
+}
+
+export component OverviewPage inherits Rectangle {
+    // Both cards on the left are as wide, whatever they hold.
+    property <length> left: (root.width - 50px) * 0.3846;
+    GridLayout {
+        padding: 4px;
+        padding-left: 8px;
+        padding-right: 18px;
+        padding-bottom: 18px;
+        spacing: 12px;
+        Card {
+            row: 0;
+            col: 0;
+            height: 150px * Theme.scale;
+            width: root.left;
+            HorizontalLayout {
+                padding: 18px;
+                spacing: 14px;
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    spacing: 3px;
+                    Label {
+                        text: App.state;
+                        font-size: Theme.title;
+                        font-weight: 600;
+                    }
+                    Quiet {
+                        text: App.state-hint;
+                        wrap: word-wrap;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    round := Press {
+                        width: 84px;
+                        height: 84px;
+                        border-radius: 42px;
+                        enabled: App.running;
+                        label: App.paused ? App.t.resume : App.t.pause;
+                        background: App.paused || !App.running ? Theme.hover : Theme.accent;
+                        opacity: round.down ? 0.85 : 1;
+                        animate background { duration: 200ms; }
+                        clicked => { App.toggle-pause(); }
+                        Label {
+                            width: 100%;
+                            height: 100%;
+                            text: round.label;
+                            horizontal-alignment: center;
+                            font-weight: 600;
+                            color: App.paused || !App.running ? Theme.quiet : Theme.on-accent;
+                        }
+                    }
+                }
+            }
+        }
+        Card {
+            row: 0;
+            col: 1;
+            VerticalLayout {
+                padding: 18px;
+                alignment: center;
+                Quiet { text: App.t.fired-before; }
+                Label {
+                    text: App.fired;
+                    font-size: 30px * Theme.scale;
+                    font-weight: 600;
+                }
+                Quiet { text: App.t.fired-after; }
+            }
+        }
+        SpeedCard {
+            row: 0;
+            col: 2;
+            width: (root.width - 50px) * 0.3077;
+        }
+        Card {
+            row: 1;
+            col: 0;
+            width: root.left;
+            vertical-stretch: 1;
+            clip: true;
+            VerticalLayout {
+                padding: 18px;
+                padding-top: 16px;
+                alignment: start;
+                Label {
+                    text: App.t.most-used;
+                    font-weight: 600;
+                }
+                Rectangle { height: 8px; }
+                if App.top.length == 0: Quiet {
+                    text: App.t.none-used;
+                    wrap: word-wrap;
+                }
+                for top in App.top: used := Press {
+                    height: 40px * Theme.scale;
+                    border-radius: 8px;
+                    label: top.name + " " + top.count;
+                    enabled: top.index >= 0;
+                    clicked => { App.open-action(top.index); }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        VerticalLayout {
+                            alignment: center;
+                            GestureView {
+                                width: 22px;
+                                height: 22px;
+                                glyph: top.glyph;
+                            }
+                        }
+                        Label {
+                            width: 34%;
+                            text: top.name;
+                            color: used.hover ? Theme.accent : Theme.ink;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            trough := Rectangle {
+                                height: 6px;
+                                border-radius: 3px;
+                                background: Theme.hover;
+                                Rectangle {
+                                    x: 0px;
+                                    width: max(6px, parent.width * top.share);
+                                    border-radius: 3px;
+                                    background: Theme.accent;
+                                    animate width { duration: 400ms; easing: ease-out; }
+                                }
+                            }
+                        }
+                        Quiet {
+                            min-width: 40px * Theme.scale;
+                            text: top.count;
+                            horizontal-alignment: right;
+                        }
+                    }
+                }
+            }
+        }
+        Card {
+            row: 1;
+            col: 1;
+            colspan: 2;
+            VerticalLayout {
+                padding: 18px;
+                padding-top: 16px;
+                spacing: 12px;
+                HorizontalLayout {
+                    spacing: 16px;
+                    Label {
+                        text: App.t.try-it;
+                        font-weight: 600;
+                        horizontal-stretch: 0;
+                    }
+                    Quiet {
+                        text: App.try-note;
+                        horizontal-alignment: right;
+                        horizontal-stretch: 1;
+                    }
+                }
+                DrawingPad {
+                    vertical-stretch: 1;
+                    pad: Pad.try-it;
+                    note: App.t.try-hint;
+                }
+            }
+        }
+    }
+}

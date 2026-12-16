@@ -1,0 +1,31 @@
+// Colours and sizes. Everything on screen takes them from here.
+
+export global Theme {
+    in property <bool> dark;
+    /// Windows' "Text size", 1 to 2.25. What holds text grows with it.
+    in property <float> scale: 1;
+
+    out property <color> back: dark ? #14171b : #f3f5f8;
+    out property <color> card: dark ? #1d2126 : #ffffff;
+    out property <color> line: dark ? #2e343b : #dfe3e9;
+    out property <color> hover: dark ? #262b31 : #e9edf2;
+    out property <color> ink: dark ? #e8ebef : #171b21;
+    out property <color> quiet: dark ? #97a1ad : #646d79;
+    out property <color> accent: dark ? #4c97ff : #1f6fe5;
+    out property <color> on-accent: dark ? #06111f : #ffffff;
+    out property <color> tint: dark ? #1b2d48 : #e0ebfc;
+    out property <color> gesture: dark ? #6aa8ff : #1f6fe5;
+    out property <color> bad: dark ? #ff8a8a : #c4313a;
+    out property <color> warn: dark ? #f0b45a : #a86400;
+    // The slider, as in Windows 11's settings.
+    out property <color> track: dark ? #79828d : #8a929c;
+    out property <color> thumb: dark ? #454b53 : #ffffff;
+    out property <color> thumb-edge: dark ? #2e343b : #c8ced6;
+
+    out property <length> small: 12px * scale;
+    out property <length> body: 13px * scale;
+    out property <length> title: 20px * scale;
+    out property <length> control: 32px * scale;
+
+    out property <duration> quick: 130ms;
+}

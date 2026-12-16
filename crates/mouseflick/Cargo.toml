@@ -1,0 +1,28 @@
+[package]
+name = "mouseflick"
+description = "Mouse gestures for Windows: draw with the mouse button held, and it happens"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+default-run = "MouseFlick"
+
+[[bin]]
+name = "MouseFlick"
+path = "src/main.rs"
+
+[features]
+accept-injected = ["mouseflick-win/accept-injected"]
+
+[dependencies]
+mouseflick-core.workspace = true
+mouseflick-ui.workspace = true
+mouseflick-win.workspace = true
+
+[build-dependencies]
+embed-resource = "3.0.6"
+
+[lints]
+workspace = true

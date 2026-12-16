@@ -1,0 +1,13 @@
+<!-- MouseFlick program and tray icon: a pointer at the end of a gesture trail.
+     Drawn on a grid of 32×32; mouseflick.ico holds it in every size. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="trail" gradientUnits="userSpaceOnUse" x1="3.5" y1="27.5" x2="11.5" y2="8">
+      <stop offset="0" stop-color="#2b7fff" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#2b7fff"/>
+    </linearGradient>
+  </defs>
+  <path d="M3.5 27.5 C4.5 19 6.5 12.5 11.5 8" stroke="url(#trail)" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M15 7 L15 26.55 L19.68 21.88 L22.4 27.32 L25.29 25.87 L23.5 22.3 L30.3 22.3 Z"
+        fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+</svg>

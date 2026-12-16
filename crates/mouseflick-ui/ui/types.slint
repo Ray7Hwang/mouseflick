@@ -1,0 +1,168 @@
+// What the Rust side hands over.
+
+/// A gesture as a line in a 32 × 32 square.
+export struct Glyph {
+    /// SVG path commands of the line, or of a mouse for button gestures.
+    line: string,
+    /// Of the arrow head, or the wheel's arrow.
+    head: string,
+    /// How long the line is, for drawing it bit by bit.
+    length: float,
+    /// Where it starts, or the button; no dot if `dot-r` is 0.
+    dot-x: float,
+    dot-y: float,
+    dot-r: float,
+}
+
+export struct ActionRow {
+    /// Its place in the list of its scope.
+    index: int,
+    name: string,
+    on: bool,
+    glyph: Glyph,
+    /// The keys, if pressing keys is all it does.
+    keys: [string],
+    /// What it does otherwise.
+    does: string,
+    /// Which of the window shares it has, or -1.
+    part: int,
+    /// Something keeps it from working.
+    problem: bool,
+}
+
+/// A line of the description on the right.
+export struct Fact {
+    name: string,
+    text: string,
+    bad: bool,
+}
+
+export struct Chip {
+    id: int,
+    text: string,
+    picked: bool,
+}
+
+export struct TopRow {
+    /// The action's place, or -1 if none has the gesture any more.
+    index: int,
+    name: string,
+    glyph: Glyph,
+    count: string,
+    share: float,
+}
+
+export struct Tile {
+    title: string,
+    /// What it is picked by.
+    name: string,
+    glyph: Glyph,
+    on: bool,
+    picked: bool,
+    note: string,
+}
+
+export struct TileGroup {
+    title: string,
+    tiles: [Tile],
+}
+
+/// The gesture shown on the library page.
+export struct LibraryDetail {
+    title: string,
+    glyph: Glyph,
+    note: string,
+}
+
+export enum Control { switch, segments, menu, text, number, color, button, file, keys, note }
+
+export struct FormRow {
+    control: Control,
+    title: string,
+    hint: string,
+    value: string,
+    on: bool,
+    options: [string],
+    pick: int,
+    unit: string,
+    error: string,
+}
+
+export struct FormGroup {
+    id: int,
+    title: string,
+    movable: bool,
+    removable: bool,
+    rows: [FormRow],
+}
+
+export struct MenuItem {
+    id: int,
+    text: string,
+    /// The keys that do the same.
+    keys: string,
+    /// A heading or a line between groups; cannot be chosen.
+    idle: bool,
+    ticked: bool,
+    off: bool,
+    glyph: Glyph,
+}
+
+export struct DialogText {
+    title: string,
+    text: string,
+    /// The buttons, the main one first. None: no dialog.
+    buttons: [string],
+    danger: bool,
+}
+
+/// Texts that never change but with the language.
+export struct Labels {
+    about: string,
+    actions: string,
+    add-command: string,
+    back: string,
+    browse: string,
+    cancel: string,
+    check-updates: string,
+    faster: string,
+    fired-after: string,
+    fired-before: string,
+    from-list: string,
+    learn: string,
+    library: string,
+    list-hint: string,
+    most-used: string,
+    move-down: string,
+    move-up: string,
+    new-action: string,
+    new-gesture: string,
+    no-actions: string,
+    none-used: string,
+    nothing-found: string,
+    open-page: string,
+    overview: string,
+    pause: string,
+    pick-action: string,
+    preferences: string,
+    press-keys: string,
+    program-settings: string,
+    record: string,
+    redo: string,
+    redraw: string,
+    remove: string,
+    rename: string,
+    replay: string,
+    resume: string,
+    samples: string,
+    search-actions: string,
+    search-gestures: string,
+    slower: string,
+    speed: string,
+    tagline: string,
+    toggle: string,
+    try-hint: string,
+    try-it: string,
+    undo: string,
+    window: string,
+}
