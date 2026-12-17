@@ -68,7 +68,7 @@ delete the file and the `config` folder beside it.
 | ↙ | Minimize | **C**, from the bottom | Close the tab |
 | ↖ | A third of the screen | ↙ ↗ | Show the desktop |
 | ↘ | Two thirds of the screen | Wheel | Page up, page down |
-| ↘ ↖ | Half of the screen | ↖ ↘ | Three quarters of the screen |
+| ↖ ↘ | Half of the screen | ↘ ↖ | Three quarters of the screen |
 
 A window put on a part of the screen starts at the left and takes the full
 height; on an upright screen it starts at the top and takes the full width. Turn

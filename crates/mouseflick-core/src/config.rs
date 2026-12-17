@@ -432,12 +432,12 @@ impl Config {
             ),
             (
                 ["Half of the screen", "1/2 視窗", "1/2 窗口"],
-                "\\ Down - \\ Up",
+                "\\ Up - \\ Down",
                 window(WindowOp::Tile { part: Part::Half }),
             ),
             (
                 ["Three quarters of the screen", "3/4 視窗", "3/4 窗口"],
-                "\\ Up - \\ Down",
+                "\\ Down - \\ Up",
                 window(WindowOp::Tile { part: Part::ThreeQuarters }),
             ),
             (["Show the desktop", "顯示桌面", "显示桌面"], "/ Down - / Up", keys("Win+D")),
