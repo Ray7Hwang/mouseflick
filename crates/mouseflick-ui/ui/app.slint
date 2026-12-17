@@ -24,7 +24,7 @@ component NavItem inherits Press {
     label: root.text;
     accessible-role: tab;
     accessible-item-selected: root.here;
-    height: 38px * Theme.scale;
+    height: 40px * Theme.scale;
     border-radius: Theme.round;
     background: root.here ? Theme.tint : root.down ? Theme.press : root.hover ? Theme.hover : transparent;
     animate background { duration: Theme.quick; }
@@ -41,23 +41,26 @@ component NavItem inherits Press {
     Path {
         x: 13px;
         y: (parent.height - self.height) / 2;
-        width: 16px * Theme.scale;
+        width: 18px * Theme.scale;
         height: self.width;
         viewbox-width: 16;
         viewbox-height: 16;
         commands: root.icon;
-        stroke: root.here ? Theme.accent : root.hover ? Theme.ink : Theme.quiet;
-        stroke-width: 1.4px;
+        stroke: root.here ? Theme.accent : Theme.ink.with-alpha(0.8);
+        stroke-width: 1.5px;
         stroke-line-cap: round;
         stroke-line-join: round;
         animate stroke { duration: Theme.quick; }
     }
     Label {
-        x: 21px + 16px * Theme.scale;
+        x: 24px + 18px * Theme.scale;
         width: parent.width - self.x - 4px;
         height: 100%;
         text: root.text;
-        color: root.here || root.hover ? Theme.ink : Theme.quiet;
+        // The pages are what the window is about: larger than the text on
+        // them, and dark; the one shown is bold.
+        font-size: Theme.heading;
+        color: root.here || root.hover ? Theme.ink : Theme.ink.with-alpha(0.82);
         font-weight: root.here ? 600 : 400;
         animate color { duration: Theme.quick; }
     }
@@ -70,19 +73,19 @@ component Brand inherits HorizontalLayout {
     padding-bottom: 14px;
     spacing: 10px;
     Image {
-        width: 26px;
-        height: 26px;
+        width: 28px;
+        height: 28px;
         source: @image-url("../../../assets/icon.svg");
     }
     Label {
         text: "MouseFlick";
-        font-size: Theme.heading;
+        font-size: Theme.title;
         font-weight: 650;
     }
 }
 
 component Navigation inherits VerticalLayout {
-    width: 176px;
+    width: 196px;
     padding: 10px;
     padding-top: 8px;
     padding-bottom: 14px;
