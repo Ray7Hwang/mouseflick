@@ -199,6 +199,14 @@ pub fn run(dir: PathBuf) -> Result<(), slint::PlatformError> {
         }
     });
     with(Ui::take_stroke);
+    // Changed in Windows' settings while the window is open, the text size
+    // applies at once.
+    let weak = window.as_weak();
+    mouseflick_win::paint::watch_text_size(move |percent| {
+        let _ = weak.upgrade_in_event_loop(move |window| {
+            window.global::<crate::Theme>().set_scale(crate::view::text_scale(percent));
+        });
+    });
     let dir = ui.borrow().dir.clone();
     let size = WindowSize::opening(WindowSize::load(&dir), window::room());
     window.set_wanted_width(size.width);

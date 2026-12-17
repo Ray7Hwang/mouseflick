@@ -81,6 +81,46 @@ pub fn text_size_percent() -> u32 {
     if got == ERROR_SUCCESS { value.clamp(100, 225) } else { 100 }
 }
 
+/// Call `changed` with the new "Text size" each time it is changed in
+/// Windows' settings, on a thread of its own, for as long as the process
+/// lives.
+pub fn watch_text_size(changed: impl Fn(u32) + Send + 'static) {
+    use windows::Win32::Foundation::ERROR_SUCCESS;
+    use windows::Win32::System::Registry::{
+        HKEY, HKEY_CURRENT_USER, KEY_NOTIFY, REG_NOTIFY_CHANGE_LAST_SET, RegNotifyChangeKeyValue,
+        RegOpenKeyExW,
+    };
+    use windows::core::w;
+    let _ = std::thread::Builder::new().name("text size".into()).spawn(move || {
+        let mut key = HKEY::default();
+        // SAFETY: `key` receives the opened key, which stays open for the
+        // life of the thread, that is of the process.
+        let opened = unsafe {
+            RegOpenKeyExW(
+                HKEY_CURRENT_USER,
+                w!(r"Software\Microsoft\Accessibility"),
+                None,
+                KEY_NOTIFY,
+                &raw mut key,
+            )
+        };
+        if opened != ERROR_SUCCESS {
+            return;
+        }
+        let mut last = text_size_percent();
+        // SAFETY: `key` is open; the call waits until a value in it changes.
+        while unsafe { RegNotifyChangeKeyValue(key, false, REG_NOTIFY_CHANGE_LAST_SET, None, false) }
+            == ERROR_SUCCESS
+        {
+            let now = text_size_percent();
+            if now != last {
+                last = now;
+                changed(now);
+            }
+        }
+    });
+}
+
 /// The pixel height of a font of so many points.
 fn font_px(points: u32, dpi: u32, text_size: u32) -> i32 {
     let size = u64::from(points.clamp(1, MAX_POINTS)) * u64::from(dpi) * u64::from(text_size);

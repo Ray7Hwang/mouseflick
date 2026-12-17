@@ -86,11 +86,15 @@ impl Shown {
         app.set_guesses(shown.guesses.model());
         app.set_menu(shown.menu.model());
         app.set_version(env!("CARGO_PKG_VERSION").into());
-        // Larger than this, the pages would not fit a laptop's screen.
-        let scale = mouseflick_win::paint::text_size_percent().min(150) as f32 / 100.0;
-        window.global::<Theme>().set_scale(scale);
+        window.global::<Theme>().set_scale(text_scale(mouseflick_win::paint::text_size_percent()));
         shown
     }
+}
+
+/// What Windows' "Text size" makes of the text: larger than 150%, the pages
+/// would not fit a laptop's screen.
+pub fn text_scale(percent: u32) -> f32 {
+    percent.min(150) as f32 / 100.0
 }
 
 fn strings(list: &[String]) -> ModelRc<SharedString> {

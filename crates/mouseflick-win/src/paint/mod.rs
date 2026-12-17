@@ -20,7 +20,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     QS_ALLINPUT,
 };
 
-pub use card::text_size_percent;
+pub use card::{text_size_percent, watch_text_size};
 
 use crate::journal;
 use crate::signal::{Signal, millis};

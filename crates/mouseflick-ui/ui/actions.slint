@@ -86,7 +86,7 @@ component Row inherits Rectangle {
             }
         }
         Quiet {
-            width: 16px;
+            width: 20px * Theme.scale;
             text: "→";
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -97,7 +97,9 @@ component Row inherits Rectangle {
             horizontal-stretch: 0;
             max-width: root.width * 0.6;
             Half {
-                min-width: 320px * Theme.scale;
+                // Narrower when the window is narrow or the text large, so
+                // that the count and the switch stay in sight.
+                min-width: min(320px * Theme.scale, root.width - (150px + 20px + 64px) * Theme.scale - 130px);
                 label: App.t.pick-command-title + " " + root.action.name;
                 clicked => { App.open-drawer(root.action.index, 1); }
                 HorizontalLayout {
@@ -255,7 +257,7 @@ component List inherits Card {
                 text: App.t.col-gesture;
                 font-size: Theme.small;
             }
-            Rectangle { width: 16px; }
+            Rectangle { width: 20px * Theme.scale; }
             Quiet {
                 horizontal-stretch: 1;
                 text: App.t.col-command;
