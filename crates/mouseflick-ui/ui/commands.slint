@@ -27,7 +27,7 @@ component CommandTile inherits Press {
         }
         if root.item.does != "": Quiet {
             text: root.item.does;
-            font-size: 11px * Theme.scale;
+            font-size: Theme.tiny;
             horizontal-alignment: center;
             overflow: elide;
         }
@@ -140,7 +140,7 @@ component About inherits VerticalLayout {
         spacing: 2px;
         Label {
             text: App.command-name;
-            font-size: 17px * Theme.scale;
+            font-size: Theme.heading;
             font-weight: 600;
             wrap: word-wrap;
         }
