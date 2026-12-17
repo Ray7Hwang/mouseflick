@@ -19,7 +19,7 @@ export component Card inherits Rectangle {
     background: Theme.card;
     border-color: Theme.line;
     border-width: 1px;
-    border-radius: 12px;
+    border-radius: Theme.round-large;
     animate background, border-color { duration: Theme.quick; }
 }
 
@@ -76,12 +76,14 @@ export component Button inherits Press {
     min-width: name.preferred-width + 28px;
     preferred-width: self.min-width;
     horizontal-stretch: 0;
-    border-radius: 6px;
+    border-radius: Theme.round-small;
     border-width: 1px;
-    border-color: root.primary ? transparent : Theme.line;
-    background: root.filled-red ? Theme.bad : root.primary ? Theme.accent : root.hover ? Theme.hover : Theme.card;
-    opacity: !root.enabled ? 0.45 : root.down ? 0.85 : 1;
-    animate background, opacity { duration: Theme.quick; }
+    border-color: root.primary ? transparent : root.hover ? Theme.edge : Theme.line;
+    background: root.filled-red ? Theme.bad
+        : root.primary ? (root.down ? Theme.accent-down : root.hover ? Theme.accent-hover : Theme.accent)
+        : root.down ? Theme.press : root.hover ? Theme.hover : Theme.card;
+    opacity: !root.enabled ? 0.45 : root.filled-red && root.down ? 0.85 : 1;
+    animate background, border-color, opacity { duration: Theme.quick; }
     name := Label {
         x: 0px;
         width: 100%;
@@ -100,8 +102,8 @@ export component IconButton inherits Press {
     in property <length> size: 28px;
     width: root.size;
     height: root.size;
-    border-radius: 6px;
-    background: root.hover ? Theme.hover : transparent;
+    border-radius: Theme.round-small;
+    background: root.down && root.enabled ? Theme.press : root.hover ? Theme.hover : transparent;
     opacity: root.enabled ? 1 : 0.35;
     animate background { duration: Theme.quick; }
     Path {
@@ -131,6 +133,12 @@ export global Icons {
     out property <string> more: "M3.5 8H3.6M8 8H8.1M12.5 8H12.6";
     out property <string> sliders: "M2.5 5H8M11.5 5H13.5M2.5 11H4.5M8 11H13.5M9.75 3.2V6.8M6.25 9.2V12.8";
     out property <string> tick: "M3.5 8.5L6.5 11.5L12.5 5";
+    // The pages, in the side bar.
+    out property <string> overview: "M2.5 2.5H7V7.5H2.5ZM9 2.5H13.5V5.5H9ZM9 7.5H13.5V13.5H9ZM2.5 9.5H7V13.5H2.5Z";
+    out property <string> actions: "M2 11.5C3.6 11.5 4.2 4.5 6.2 4.5S8.4 11.5 10.4 11.5C11.8 11.5 12.4 8.5 12.9 6.5M11.2 7.6L12.9 6.4L14.2 8.1";
+    out property <string> library: "M2.5 3H5.8V13H2.5ZM7.2 3H10.5V13H7.2ZM11.6 3.6L13.9 4.3L11.7 12.8L9.9 12.3";
+    out property <string> commands: "M2.5 3.5H13.5V12.5H2.5ZM5 6.5L7 8.5L5 10.5M8.5 10.5H11";
+    out property <string> settings: "M8 5.7A2.3 2.3 0 1 1 8 10.3A2.3 2.3 0 1 1 8 5.7ZM8 1.8V3.5M8 12.5V14.2M1.8 8H3.5M12.5 8H14.2M3.6 3.6L4.8 4.8M11.2 11.2L12.4 12.4M3.6 12.4L4.8 11.2M11.2 4.8L12.4 3.6";
 }
 
 export component Switch inherits Press {
@@ -139,20 +147,25 @@ export component Switch inherits Press {
     accessible-role: switch;
     accessible-checkable: true;
     accessible-checked: root.on;
-    width: 36px;
+    width: 40px;
     height: 20px;
     border-radius: 10px;
-    background: root.on ? Theme.accent : Theme.track.with-alpha(0.55);
+    border-width: root.on ? 0px : 1px;
+    border-color: Theme.quiet;
+    background: root.on ? (root.hover ? Theme.accent-hover : Theme.accent)
+        : root.hover ? Theme.hover : transparent;
     animate background { duration: Theme.quick; }
     clicked => { root.toggled(!root.on); }
-    Rectangle {
-        x: root.on ? 19px : 3px;
-        y: 3px;
-        width: 14px;
-        height: 14px;
-        border-radius: 7px;
-        background: root.on ? Theme.on-accent : white;
-        animate x { duration: Theme.quick; easing: ease-out; }
+    knob := Rectangle {
+        // Stretched while held, as a finger would squash it.
+        width: root.down ? 17px : root.hover ? 14px : 12px;
+        height: root.down || root.hover ? 14px : 12px;
+        x: root.on ? root.width - self.width - 4px : 4px;
+        y: (root.height - self.height) / 2;
+        border-radius: self.height / 2;
+        background: root.on ? Theme.on-accent : Theme.quiet;
+        animate x, width, height { duration: Theme.smooth; easing: cubic-bezier(0.2, 0.9, 0.3, 1); }
+        animate background { duration: Theme.quick; }
     }
 }
 
@@ -187,15 +200,18 @@ export component Segments inherits Rectangle {
     HorizontalLayout {
         padding: 3px;
         for option[i] in root.options: Rectangle {
-            border-radius: 6px;
-            background: i == root.pick ? Theme.card : transparent;
+            border-radius: Theme.round-small;
+            background: i == root.pick ? (Theme.dark ? Theme.press : Theme.card) : transparent;
+            drop-shadow-offset-y: 1px;
+            drop-shadow-blur: 2px;
+            drop-shadow-color: i == root.pick && !Theme.dark ? #10182822 : transparent;
             animate background { duration: Theme.quick; }
             accessible-role: radio-button;
             accessible-label: option;
             accessible-checkable: true;
             accessible-checked: i == root.pick;
             accessible-action-default => { root.picked(i); }
-            TouchArea {
+            spot := TouchArea {
                 clicked => { root.picked(i); }
             }
             HorizontalLayout {
@@ -204,8 +220,9 @@ export component Segments inherits Rectangle {
                 Label {
                     text: option;
                     font-size: root.compact ? Theme.small : Theme.body;
-                    color: i == root.pick ? Theme.ink : Theme.quiet;
+                    color: i == root.pick || spot.has-hover ? Theme.ink : Theme.quiet;
                     font-weight: i == root.pick ? 600 : 400;
+                    animate color { duration: Theme.quick; }
                     horizontal-alignment: center;
                 }
             }
@@ -243,17 +260,18 @@ export component Field inherits Rectangle {
     forward-focus: input;
     height: Theme.control;
     min-width: 40px;
-    border-radius: 6px;
+    border-radius: Theme.round-small;
     border-width: input.has-focus ? 2px : 1px;
-    border-color: root.bad ? Theme.bad : input.has-focus ? Theme.accent : Theme.line;
-    background: Theme.card;
+    border-color: root.bad ? Theme.bad : input.has-focus ? Theme.accent : spot.has-hover ? Theme.edge : Theme.line;
+    background: Theme.field;
+    animate border-color { duration: Theme.quick; }
     changed value => {
         if (!input.has-focus) {
             input.text = root.value;
         }
     }
     init => { input.text = root.value; }
-    TouchArea {
+    spot := TouchArea {
         mouse-cursor: MouseCursor.text;
         clicked => { input.focus(); }
     }
@@ -319,8 +337,11 @@ export component Keycap inherits Rectangle {
     min-width: name.preferred-width + 14px;
     border-radius: 5px;
     border-width: 1px;
-    border-color: Theme.line;
-    background: Theme.card;
+    border-color: Theme.edge;
+    background: Theme.key;
+    drop-shadow-offset-y: 1px;
+    drop-shadow-blur: 0px;
+    drop-shadow-color: Theme.key-shade;
     name := Label {
         width: 100%;
         height: 100%;

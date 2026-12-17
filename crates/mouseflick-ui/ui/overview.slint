@@ -110,7 +110,7 @@ component SpeedCard inherits Card {
             }
             Label {
                 text: App.speed;
-                font-size: 22px * Theme.scale;
+                font-size: Theme.display;
                 font-weight: 600;
                 horizontal-alignment: right;
                 min-width: 30px * Theme.scale;
@@ -207,7 +207,7 @@ export component OverviewPage inherits Rectangle {
                                 }
                                 Text {
                                     text: round.label;
-                                    font-size: 15px * Theme.scale;
+                                    font-size: Theme.heading;
                                     font-weight: 700;
                                     color: white;
                                     horizontal-alignment: center;
@@ -235,7 +235,7 @@ export component OverviewPage inherits Rectangle {
                 Quiet { text: App.t.fired-before; }
                 Label {
                     text: App.fired;
-                    font-size: 22px * Theme.scale;
+                    font-size: Theme.display;
                     font-weight: 600;
                 }
                 Quiet { text: App.t.fired-after; }

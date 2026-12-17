@@ -172,7 +172,7 @@ fn paint() -> windows::core::Result<()> {
                 }
                 Job::Name(text, x, y) => {
                     let color = Rgb(0xF2, 0xF5, 0xF8);
-                    Some((Osd { text, size: 12, color, ..Osd::default() }, Place::Near(x, y), NAME))
+                    Some((Osd { text, size: 11, color, ..Osd::default() }, Place::Near(x, y), NAME))
                 }
                 Job::Text(osd) => {
                     let stay = Duration::from_millis(osd.duration_ms.into());
