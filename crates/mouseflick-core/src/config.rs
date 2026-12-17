@@ -112,7 +112,7 @@ pub struct Preferences {
     /// Append every drawn gesture to `strokes.log` (see [`crate::strokes`]).
     pub log_strokes: bool,
     /// Windows given a share of the screen go against the nearer side;
-    /// otherwise they are centred on the pointer (see [`crate::tile`]).
+    /// otherwise they start at the left or the top (see [`crate::tile`]).
     pub tile_to_edge: bool,
     /// Light or dark colours for the settings window.
     pub appearance: Appearance,

@@ -443,11 +443,11 @@ words! {
     s_name: "Show the action's name", "顯示動作名稱", "显示动作名";
     s_learn: "Offer to teach unknown gestures", "畫出不認得的手勢時，詢問要不要學習", "画出不认得的手势时，问我要不要学习";
     s_windows: "Windows", "視窗", "窗口";
-    s_tile_edge: "Put 1/3, 1/2, 2/3 and 3/4 windows against a side", "1/3、1/2、2/3、3/4 視窗自動靠邊",
+    s_tile_edge: "Put 1/3, 1/2, 2/3 and 3/4 windows against the nearer side", "1/3、1/2、2/3、3/4 視窗自動靠邊",
         "1/3、1/2、2/3、3/4 窗口自动靠边";
-    s_tile_edge_hint: "Off: the top left corner stays. On: left or right, top or bottom on a portrait screen",
-        "關閉時左上角不動，只改大小；開啟後靠左邊或右邊，直立螢幕靠上邊或下邊",
-        "关掉时左上角不动，只改大小；打开后靠左边或右边，竖屏靠上边或下边";
+    s_tile_edge_hint: "Off: always from the left, or from the top on a portrait screen. On: right or bottom too, if nearer",
+        "關閉時一律從左邊開始，直立螢幕從上邊開始；開啟後離哪邊近就靠哪邊",
+        "关掉时一律从左边开始，竖屏从上边开始；打开后离哪边近就靠哪边";
     s_mouse: "Pointer speed", "滑鼠指標速度", "鼠标指针速度";
     s_remember: "Remember the speed of every mouse", "記住每隻滑鼠的速度", "记住每只鼠标的速度";
     s_remember_hint: "Set when you change to another mouse or the touchpad", "換滑鼠或改用觸控板時自動套用",

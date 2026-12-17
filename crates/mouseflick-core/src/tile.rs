@@ -1,10 +1,10 @@
 //! Windows as a share of the screen, whatever its size and scaling.
 //!
 //! On a landscape screen the window gets a share of the width at full
-//! height; on a portrait screen a share of the height at full width. Where
-//! it goes: where it is, its top left corner kept and moved only to stay on
-//! the screen, or, with [`Preferences::tile_to_edge`], against the side it is nearer to
-//! (left or right, top or bottom).
+//! height, from the left. A portrait screen is the same with width and height
+//! swapped: a share of the height at full width, from the top. With
+//! [`Preferences::tile_to_edge`] the window goes against the side it is
+//! nearer to instead: left or right, top or bottom.
 //!
 //! [`Preferences::tile_to_edge`]: crate::config::Preferences::tile_to_edge
 
@@ -52,42 +52,20 @@ impl Part {
 
 /// Where a window at `window` goes on a screen whose free area is `work`.
 pub fn place(window: Rect, work: Rect, part: Part, to_edge: bool) -> Rect {
-    if to_edge { against_edge(window, work, part) } else { in_place(window, work, part) }
-}
-
-/// Where it is: the top left corner stays, only the size changes. The side
-/// that is shared becomes the share, the other keeps its length. Moved only
-/// as far as it takes to stay on the screen.
-fn in_place(window: Rect, work: Rect, part: Part) -> Rect {
-    let (width, height) = if work.width() >= work.height() {
-        (part.of(work.width()), window.height().min(work.height()))
-    } else {
-        (window.width().min(work.width()), part.of(work.height()))
-    };
-    let keep = |at: i32, low: i32, high: i32, size: i32| at.min(high - size).max(low);
-    Rect::sized(
-        keep(window.left, work.left, work.right, width),
-        keep(window.top, work.top, work.bottom, height),
-        width,
-        height,
-    )
-}
-
-/// Against the side the window is nearer to.
-fn against_edge(window: Rect, work: Rect, part: Part) -> Rect {
-    // Twice the distance between the centres, to stay in whole pixels. A
-    // window in the middle goes left or up.
-    if work.width() >= work.height() {
-        let size = part.of(work.width());
-        let right = window.left + window.right > work.left + work.right;
-        let left = if right { work.right - size } else { work.left };
-        Rect::sized(left, work.top, size, work.height())
-    } else {
-        let size = part.of(work.height());
-        let below = window.top + window.bottom > work.top + work.bottom;
-        let top = if below { work.bottom - size } else { work.top };
-        Rect::sized(work.left, top, work.width(), size)
+    if work.width() < work.height() {
+        return swapped(place(swapped(window), swapped(work), part, to_edge));
     }
+    let size = part.of(work.width());
+    // Twice the distance between the centres, to stay in whole pixels. A
+    // window in the middle goes left.
+    let right = to_edge && window.left + window.right > work.left + work.right;
+    let left = if right { work.right - size } else { work.left };
+    Rect::sized(left, work.top, size, work.height())
+}
+
+/// With across and down swapped: what is on the left is at the top.
+fn swapped(r: Rect) -> Rect {
+    Rect::new(r.top, r.left, r.bottom, r.right)
 }
 
 #[cfg(test)]
@@ -137,21 +115,27 @@ mod tests {
     }
 
     #[test]
-    fn without_the_edge_the_top_left_corner_stays() {
-        let work = Rect::new(0, 0, 3840, 2100);
-        // A third is 1280 wide; the height is the window's own.
-        let window = Rect::sized(300, 200, 500, 900);
-        assert_eq!(place(window, work, Part::Third, false), Rect::sized(300, 200, 1280, 900));
-        // Too far right for the new width: moved left just enough.
-        let right = Rect::sized(3000, 200, 500, 900);
-        assert_eq!(place(right, work, Part::Half, false), Rect::sized(1920, 200, 1920, 900));
-        // Taller than the screen: as tall as the screen.
-        let tall = Rect::sized(100, 100, 500, 3000);
-        assert_eq!(place(tall, work, Part::Half, false), Rect::sized(100, 0, 1920, 2100));
-        // Portrait: the height is shared instead.
-        let portrait = Rect::new(-1600, 200, 0, 2760);
-        let window = Rect::sized(-1500, 400, 600, 300);
-        assert_eq!(place(window, portrait, Part::Half, false), Rect::sized(-1500, 400, 600, 1280));
+    fn without_the_edge_windows_start_at_the_left_or_the_top() {
+        // Wherever the window was, and whatever its size.
+        for window in [Rect::sized(300, 200, 500, 900), Rect::sized(3000, 1500, 800, 3000)] {
+            let work = Rect::new(0, 0, 2560, 1560);
+            assert_eq!(place(window, work, Part::Third, false), Rect::new(0, 0, 853, 1560));
+            assert_eq!(place(window, work, Part::ThreeQuarters, false), Rect::new(0, 0, 1920, 1560));
+            let portrait = Rect::new(-1600, -1612, 0, 908);
+            assert_eq!(place(window, portrait, Part::Third, false), Rect::new(-1600, -1612, 0, -772));
+            assert_eq!(place(window, portrait, Part::ThreeQuarters, false), Rect::new(-1600, -1612, 0, 278));
+        }
+    }
+
+    #[test]
+    fn portrait_is_landscape_with_width_and_height_swapped() {
+        let (window, work) = (Rect::sized(1900, 300, 700, 500), Rect::new(0, 0, 2560, 1560));
+        for part in Part::ALL {
+            for to_edge in [true, false] {
+                let upright = place(swapped(window), swapped(work), part, to_edge);
+                assert_eq!(upright, swapped(place(window, work, part, to_edge)));
+            }
+        }
     }
 
     #[test]

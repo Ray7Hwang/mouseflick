@@ -84,8 +84,8 @@ pub(super) fn answers(hwnd: HWND) -> bool {
     sent.0 != 0
 }
 
-/// Give the window `part` of its screen: where it is, or against the side it
-/// is nearer to.
+/// Give the window `part` of its screen: from the left or the top, or against
+/// the side it is nearer to.
 fn tile(hwnd: HWND, part: Part, to_edge: bool) -> Result<(), String> {
     let work = Monitor::showing(hwnd)?.work;
     // Maximized, it is in the middle: the same as filling the work area.
@@ -106,18 +106,8 @@ fn tile(hwnd: HWND, part: Part, to_edge: bool) -> Result<(), String> {
     }
     // It may not go that small: then keep it on the screen at least.
     let bounds = Bounds::of(hwnd)?;
-    let kept =
-        if to_edge { against_side(goal, bounds.frame, work) } else { inside(goal, bounds.frame, work) };
+    let kept = against_side(goal, bounds.frame, work);
     if kept == bounds.frame { Ok(()) } else { set_rect(hwnd, bounds.window_for(kept)) }
-}
-
-/// `frame` with its top left corner where `goal` has it, moved back onto
-/// `work` if it went off.
-fn inside(goal: Rect, frame: Rect, work: Rect) -> Rect {
-    let fit = |at: i32, size: i32, low: i32, high: i32| at.min(high - size).max(low);
-    let left = fit(goal.left, frame.width(), work.left, work.right);
-    let top = fit(goal.top, frame.height(), work.top, work.bottom);
-    Rect::sized(left, top, frame.width(), frame.height())
 }
 
 /// `frame` moved to the side of `work` that `goal` is against.

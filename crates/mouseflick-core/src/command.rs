@@ -129,9 +129,8 @@ pub enum WindowOp {
     ToggleTopmost,
     /// Ask the window to close, as its close button does.
     Close,
-    /// Fill this share of the screen, against the side the window is nearer
-    /// to: left or right on a landscape screen, top or bottom on a portrait
-    /// one (see [`crate::tile`]).
+    /// Fill this share of the screen: of its width on a landscape screen, of
+    /// its height on a portrait one (see [`crate::tile`]).
     Tile {
         part: Part,
     },

@@ -18,8 +18,8 @@ The first public release.
   or three quarters of the screen), the mouse, media, sound, messages. Several
   steps in one command.
 - Actions for single programs, and programs that are left alone.
-- A window put on a share of the screen keeps its top left corner and changes
-  only its size, moving only to stay on the screen; a setting puts it against
+- A window put on a share of the screen fills it from the left at full height;
+  on a portrait screen, from the top at full width. A setting puts it against
   the nearer side instead.
 - A smooth trail that follows the pointer, with a soft glow and a fine start,
   and the action's name beside it.

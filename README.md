@@ -70,10 +70,10 @@ delete the file and the `config` folder beside it.
 | ↘ | Two thirds of the screen | Wheel | Page up, page down |
 | ↘ ↖ | Half of the screen | ↖ ↘ | Three quarters of the screen |
 
-A window put on a part of the screen keeps its top left corner: only its size
-changes, and it moves only if it would go off the screen. Turn on *Put 1/3, 1/2, 2/3 and 3/4 windows against a side* in the
-settings to send it to the side it is nearer to instead; on an upright screen,
-to the top or the bottom. Hold <kbd>Ctrl</kbd> to use the right
+A window put on a part of the screen starts at the left and takes the full
+height; on an upright screen it starts at the top and takes the full width. Turn
+on *Put 1/3, 1/2, 2/3 and 3/4 windows against the nearer side* in the settings
+to send it to the right or the bottom too, when that is nearer. Hold <kbd>Ctrl</kbd> to use the right
 button as usual for dragging. To cancel a gesture, stop moving for a moment.
 
 ## Make it yours
