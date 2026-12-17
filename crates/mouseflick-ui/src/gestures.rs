@@ -225,13 +225,6 @@ pub fn fits(name_of: &str, query: &str, w: &Words) -> bool {
     plain(name_of).contains(&query) || plain(&name(name_of, w)).contains(&query)
 }
 
-/// Who uses a gesture: the action names.
-pub fn users<'a>(config: &'a Config, name: &str) -> Vec<&'a str> {
-    let key = same_as(config, name);
-    let all = config.actions.iter().chain(config.apps.iter().flat_map(|a| &a.actions));
-    all.filter(|a| a.gestures.iter().any(|g| same_as(config, g) == key)).map(|a| a.name.as_str()).collect()
-}
-
 /// A name no gesture has: `base`, `base 2`, `base 3`…
 pub fn free_name(config: &Config, base: &str) -> String {
     let taken = |n: &str| config.gesture(n).is_some() || Shape::of(n, &[]).is_known();

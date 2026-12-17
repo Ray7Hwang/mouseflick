@@ -60,7 +60,7 @@ export component DrawingPad inherits Rectangle {
     TouchArea {
         mouse-cursor: crosshair;
         pointer-event(e) => {
-            if (e.button == PointerEventButton.left) {
+            if (e.button == (App.pen-right ? PointerEventButton.right : PointerEventButton.left)) {
                 if (e.kind == PointerEventKind.down) {
                     App.pen-down(root.pad, self.mouse-x, self.mouse-y);
                 } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {

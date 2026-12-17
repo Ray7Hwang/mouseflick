@@ -5,7 +5,7 @@
 //!   a drawn stroke is compared with them;
 //! - [`engine`], [`press`]: from the events of one press to an action;
 //! - [`teach`]: naming, learning and picturing gestures;
-//! - [`mice`], [`usage`], [`strokes`]: the files kept beside the config;
+//! - [`mice`], [`usage`], [`strokes`], [`window_size`]: the files kept beside the config;
 //! - [`strokeit`]: gestures and settings from StrokeIt.
 //!
 //! There is no unsafe code here and nothing Windows-specific, so all of it
@@ -34,6 +34,7 @@ pub mod teach;
 pub mod tile;
 pub mod tolerance;
 pub mod usage;
+pub mod window_size;
 
 #[cfg(test)]
 mod testing;

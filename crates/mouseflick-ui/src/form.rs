@@ -6,7 +6,7 @@ use std::fmt::Display;
 use std::ops::RangeInclusive;
 
 use mouseflick_core::command::{Command, HAlign, MouseOp, Rgb, ShowState, VAlign, WindowOp};
-use mouseflick_core::config::{App, Button, Config, IdKind, IgnoreKey, Strictness};
+use mouseflick_core::config::{App, Appearance, Button, Config, IdKind, IgnoreKey, Strictness};
 use mouseflick_core::i18n::{Language, fill};
 use mouseflick_core::mice::{BUILT_IN, Mice, Mouse};
 use mouseflick_core::tile::Part;
@@ -605,16 +605,14 @@ pub fn program<'a>(app: &'a mut App, is_first: bool, w: &'static Words) -> Vec<G
     groups
 }
 
-/// The entry of a gesture in the library, and who uses it.
+/// The entry of a gesture in the library. Only the gesture: what it does is
+/// up to the actions.
 pub fn library_entry<'a>(config: &'a mut Config, name: &str, w: &'static Words) -> Vec<Group<'a>> {
-    let users = gestures::users(config, name);
-    let used =
-        if users.is_empty() { w.l_unused.into() } else { format!("{} {}", w.l_used_by, users.join(", ")) };
-    let mut groups = vec![Group::new("", vec![Line::new(used, Value::Note)])];
+    let mut groups = Vec::new();
     let Some(entry) = config.gesture_mut(name) else { return groups };
     if !entry.codes.is_empty() {
         let codes = format!("{}: {}", w.l_codes, entry.codes.join(", "));
-        groups[0].lines.push(Line::new(codes, Value::Note));
+        groups.push(Group::new("", vec![Line::new(codes, Value::Note)]));
     }
     let alias = &mut entry.alias;
     let alias = Value::Text {
@@ -739,10 +737,17 @@ pub fn preferences<'a>(config: &'a mut Config, around: &Around, w: &'static Word
     }
 
     let languages = [(w.s_system, None)].into_iter().chain(Language::ALL.map(|l| (l.name(), Some(l))));
+    let looks =
+        [(w.s_system, Appearance::System), (w.s_light, Appearance::Light), (w.s_dark, Appearance::Dark)];
     let button = |text, danger, deed| Value::Button { text, danger, deed };
     vec![
+        Group::new(w.s_look, vec![Line::new(w.s_appearance, choice(&mut p.appearance, looks, false))]),
         Group::new(w.s_drawing, drawing),
         Group::new(w.s_screen, screen),
+        Group::new(
+            w.s_windows,
+            vec![Line::new(w.s_tile_edge, switch(&mut p.tile_to_edge)).hint(w.s_tile_edge_hint)],
+        ),
         Group::new(w.s_mouse, mouse),
         Group::new(
             w.s_program,

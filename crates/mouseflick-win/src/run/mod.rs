@@ -54,6 +54,9 @@ pub trait Host {
     fn control(&mut self, op: ControlOp);
     /// Show text on screen, without waiting for it to go.
     fn osd(&mut self, osd: &Osd);
+    /// Whether windows given a share of the screen go against the nearer
+    /// side, rather than around the pointer.
+    fn tile_to_edge(&self) -> bool;
 }
 
 /// What happened when an action's commands ran.
@@ -93,7 +96,7 @@ fn execute(command: &Command, target: &mut Target, host: &mut dyn Host) -> Resul
         Command::Run { target, args, dir, show } => shell::run(target, args, dir, *show)?,
         Command::Browser => shell::browser()?,
         Command::Mail => shell::mail()?,
-        Command::Window { op } => window::operate(*op, target)?,
+        Command::Window { op } => window::operate(*op, target, host.tile_to_edge())?,
         Command::Activate { class, title, pattern, wait_ms } => {
             find::activate(&find::Wanted::new(class, title, *pattern), *wait_ms, target)?;
         }
@@ -190,6 +193,9 @@ mod tests {
         }
         fn osd(&mut self, osd: &Osd) {
             self.0.push(osd.text.clone());
+        }
+        fn tile_to_edge(&self) -> bool {
+            false
         }
     }
 

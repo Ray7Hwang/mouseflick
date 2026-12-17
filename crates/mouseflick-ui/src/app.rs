@@ -16,6 +16,7 @@ use mouseflick_core::mice::{Mice, Speed};
 use mouseflick_core::release::{self, Version};
 use mouseflick_core::tile::Part;
 use mouseflick_core::usage::Usage;
+use mouseflick_core::window_size::WindowSize;
 use mouseflick_core::{strokeit, strokes, teach};
 use mouseflick_win::link::News;
 use mouseflick_win::main_window::{self, Request, Running};
@@ -23,13 +24,13 @@ use mouseflick_win::record::{self, Pressed};
 use mouseflick_win::{desktop, pointer, process, startup, web, window};
 use slint::{ComponentHandle, Timer, TimerMode};
 
-use crate::describe;
 use crate::form::{self, Around, Deed, Group, Input};
 use crate::gestures::{self, numbered};
 use crate::history::History;
 use crate::view::Shown;
 use crate::words::{Words, words};
 use crate::{Form, Pad, Page, SettingsWindow, Side};
+use crate::{catalog, describe};
 
 /// Changes are saved this long after the last one.
 const SAVE_AFTER: Duration = Duration::from_millis(400);
@@ -123,7 +124,12 @@ pub struct Ui {
     /// Which of the action's gestures is shown.
     pub gesture: usize,
     pub side: Side,
+    /// The drawer over the actions is open; [`Ui::side`] says what it shows.
+    pub drawer: bool,
     pub query: String,
+    /// The search of the command library, and the entry picked there.
+    pub command_query: String,
+    pub command_pick: usize,
     pub renaming: Option<usize>,
     pub recording: Option<Recording>,
     pub redraw: Redraw,
@@ -193,13 +199,42 @@ pub fn run(dir: PathBuf) -> Result<(), slint::PlatformError> {
         }
     });
     with(Ui::take_stroke);
+    let dir = ui.borrow().dir.clone();
+    let size = WindowSize::opening(WindowSize::load(&dir), window::room());
+    window.set_wanted_width(size.width);
+    window.set_wanted_height(size.height);
     window.show()?;
+    if size.maximized {
+        window.window().set_maximized(true);
+    }
     settle(100);
     let result = slint::run_event_loop();
     record::stop();
+    remember_size(&window, size, &dir);
     ui.borrow_mut().save();
     UI.set(None);
     result
+}
+
+/// Keep the size the window was left at, for next time. Maximized, it keeps
+/// the size it had before.
+fn remember_size(window: &SettingsWindow, opened: WindowSize, dir: &Path) {
+    let w = window.window();
+    if w.is_minimized() {
+        return;
+    }
+    let maximized = w.is_maximized();
+    let size = if maximized {
+        WindowSize { maximized, ..opened }
+    } else {
+        let logical = w.size().to_logical(w.scale_factor());
+        WindowSize { width: logical.width.round(), height: logical.height.round(), maximized }
+    };
+    if size != opened
+        && let Err(e) = size.save(dir)
+    {
+        mouseflick_win::journal::note(&format!("the window size was not kept: {e}"));
+    }
 }
 
 /// The window only comes to be once the event loop runs: wait for it.
@@ -249,7 +284,10 @@ impl Ui {
             current,
             gesture: 0,
             side: Side::Gesture,
+            drawer: false,
             query: String::new(),
+            command_query: String::new(),
+            command_pick: 0,
             renaming: None,
             recording: None,
             redraw: Redraw::No,
@@ -406,6 +444,10 @@ impl Ui {
             self.clear_pad();
             self.query.clear();
             self.tile_query.clear();
+            self.command_query.clear();
+            self.close_drawer();
+            self.renaming = None;
+            self.stop_recording();
         }
         if page == Page::Preferences {
             self.autostart = startup::is_on();
@@ -464,12 +506,28 @@ impl Ui {
     fn change_list<T>(&mut self, f: impl FnOnce(&mut Vec<Action>) -> T) -> Option<T> {
         let before = self.config.clone();
         let list = match self.scope {
+            _ if self.page == Page::Commands => &mut self.config.library,
             None => &mut self.config.actions,
             Some(i) => &mut self.config.apps.get_mut(i)?.actions,
         };
         let result = f(list);
         self.changed(before, None);
         Some(result)
+    }
+
+    /// Whose commands the commands form edits: on the library's page one of
+    /// the user's own commands, elsewhere the action picked.
+    fn edited(&self) -> Option<usize> {
+        if self.page == Page::Commands {
+            self.command_pick.checked_sub(MINE).filter(|&i| i < self.config.library.len())
+        } else {
+            self.current
+        }
+    }
+
+    /// One of the user's own commands is picked on the library's page.
+    pub fn edited_mine(&self) -> bool {
+        self.page == Page::Commands && self.edited().is_some()
     }
 
     /// Change one action as one step.
@@ -531,8 +589,138 @@ impl Ui {
             list.push(Action { name, enabled: true, gestures: Vec::new(), commands });
         });
         self.pick(self.actions().len().saturating_sub(1));
-        self.renaming = self.current;
-        self.start_redraw(Redraw::Add);
+        self.command_query.clear();
+        self.side = Side::Library;
+        self.drawer = true;
+    }
+
+    // The drawer.
+
+    /// Change the gesture (`which` 0) or the command (1) of an action.
+    pub fn open_drawer(&mut self, index: usize, which: i32) {
+        self.pick(index);
+        self.stop_redraw();
+        self.command_query.clear();
+        self.side = if which == 0 { Side::Gesture } else { Side::Library };
+        self.drawer = true;
+    }
+
+    pub fn close_drawer(&mut self) {
+        self.stop_redraw();
+        self.drawer = false;
+        self.side = Side::Gesture;
+        self.rest_focus();
+    }
+
+    /// Give the action this gesture, taking it from any other action in the
+    /// same list.
+    pub fn choose_gesture(&mut self, name: &str) {
+        let Some(index) = self.current else { return };
+        let gesture = gesture::canonical(name);
+        let key = gestures::same_as(&self.config, &gesture);
+        let holders: Vec<(usize, String)> = self
+            .actions()
+            .iter()
+            .enumerate()
+            .filter(|&(i, a)| {
+                i != index && a.gestures.iter().any(|g| gestures::same_as(&self.config, g) == key)
+            })
+            .map(|(i, a)| (i, a.name.clone()))
+            .collect();
+        if !holders.is_empty() {
+            let config = self.config.clone();
+            self.change_list(|list| {
+                for (i, _) in &holders {
+                    list[*i].gestures.retain(|g| gestures::same_as(&config, g) != key);
+                }
+            });
+        }
+        self.stop_redraw();
+        self.bind(&gesture);
+        if let Some((_, from)) = holders.first() {
+            let text = fill(self.w.taken_from, &[&gestures::name(&gesture, self.w), from]);
+            self.say(&text, true);
+        }
+    }
+
+    /// Have the action run this entry of the command library.
+    pub fn choose_command(&mut self, id: usize) {
+        let Some(index) = self.current else { return };
+        let Some((name, commands)) = catalog_entry(&self.config, self.language, id) else { return };
+        let mut given = String::new();
+        self.change_list(|list| {
+            given = numbered(&name, |n| list.iter().enumerate().any(|(i, a)| i != index && a.name == n));
+            if let Some(a) = list.get_mut(index) {
+                a.commands = commands;
+                a.name.clone_from(&given);
+            }
+        });
+        let gesture = self.action().and_then(|a| a.gestures.first().cloned());
+        match gesture {
+            // A new one: on to its gesture.
+            None => {
+                self.stop_redraw();
+                self.side = Side::Gesture;
+            }
+            Some(g) => {
+                self.say(&fill(self.w.command_set, &[&gestures::name(&g, self.w), &given]), true);
+                self.close_drawer();
+            }
+        }
+    }
+
+    // The user's own commands, on the library's page.
+
+    /// A new command of one's own, or a copy of the one picked.
+    pub fn new_command(&mut self, copy: bool) {
+        let picked = catalog_entry(&self.config, self.language, self.command_pick).filter(|_| copy);
+        let (name, commands) = picked
+            .unwrap_or_else(|| (self.w.new_command.to_string(), vec![Command::Keys { keys: String::new() }]));
+        let library = &self.config.library;
+        let name = numbered(&name, |n| library.iter().any(|a| a.name == n));
+        let action = Action { name, enabled: true, gestures: Vec::new(), commands };
+        self.stop_recording();
+        self.command_query.clear();
+        let index = self.config.library.len();
+        self.change_list(|list| list.push(action));
+        self.command_pick = MINE + index;
+        self.renaming = Some(index);
+    }
+
+    pub fn rename_command(&mut self, name: &str) {
+        self.renaming = None;
+        let Some(index) = self.edited() else { return };
+        let name = name.trim();
+        if name.is_empty() {
+            return;
+        }
+        self.change_action(index, |a| a.name = name.to_string());
+    }
+
+    pub fn delete_command(&mut self) {
+        let Some(index) = self.edited() else { return };
+        self.stop_recording();
+        let text = fill(self.w.deleted, &[&self.config.library[index].name]);
+        self.change_list(|list| list.remove(index));
+        self.command_pick = 0;
+        self.say(&text, true);
+    }
+
+    /// Edit the commands step by step, in the drawer.
+    pub fn custom_commands(&mut self) {
+        self.stop_redraw();
+        self.side = Side::Commands;
+        self.drawer = true;
+    }
+
+    /// Back from a form in the drawer.
+    pub fn stop_editing(&mut self) {
+        self.stop_recording();
+        if self.side == Side::Commands {
+            self.side = Side::Library;
+        } else {
+            self.close_drawer();
+        }
     }
 
     fn copy(&mut self) {
@@ -591,6 +779,9 @@ impl Ui {
         if self.recording.is_some() {
             return self.stop_recording();
         }
+        // The keys show in the row: out of the way.
+        self.drawer = false;
+        self.side = Side::Gesture;
         if self.current != Some(index) {
             self.pick(index);
         }
@@ -635,6 +826,7 @@ impl Ui {
 
     fn start_redraw(&mut self, redraw: Redraw) {
         self.side = Side::Gesture;
+        self.drawer = true;
         self.clear_pad();
         self.redraw = redraw;
     }
@@ -671,6 +863,7 @@ impl Ui {
         self.gesture = self.action().and_then(|a| a.gestures.iter().position(|g| *g == gesture)).unwrap_or(0);
         self.stop_redraw();
         self.replay += 1;
+        self.drawer = false;
         self.say(&fill(self.w.rebound, &[&gestures::name(&gesture, self.w)]), true);
     }
 
@@ -850,6 +1043,7 @@ impl Ui {
             self.pick(0);
         } else if scope.is_some() {
             self.side = Side::Program;
+            self.drawer = true;
         }
     }
 
@@ -863,8 +1057,12 @@ impl Ui {
     }
 
     pub fn toggle_program(&mut self) {
+        if self.drawer && self.side == Side::Program {
+            return self.close_drawer();
+        }
         self.stop_redraw();
-        self.side = if self.side == Side::Program { Side::Gesture } else { Side::Program };
+        self.side = Side::Program;
+        self.drawer = true;
     }
 
     /// Give the user a moment to point at a window, then take its program.
@@ -914,11 +1112,13 @@ impl Ui {
         let w = self.w;
         match form {
             Form::Commands => {
+                let edited = self.edited();
                 let list = match self.scope {
+                    _ if self.page == Page::Commands => Some(&mut self.config.library),
                     None => Some(&mut self.config.actions),
                     Some(i) => self.config.apps.get_mut(i).map(|a| &mut a.actions),
                 };
-                let action = list.zip(self.current).and_then(|(list, i)| list.get_mut(i));
+                let action = list.zip(edited).and_then(|(list, i)| list.get_mut(i));
                 action.map_or(Vec::new(), |a| form::commands(&mut a.commands, w))
             }
             Form::Program => {
@@ -989,7 +1189,7 @@ impl Ui {
         self.commit_name();
         match which {
             Form::Commands => {
-                let Some(index) = self.current else { return };
+                let Some(index) = self.edited() else { return };
                 self.change_action(index, |a| {
                     if let Some(Command::Keys { keys }) = a.commands.get_mut(group) {
                         *keys = describe::tidy_keys(keys);
@@ -1020,7 +1220,7 @@ impl Ui {
         }
         self.wrong = None;
         self.stop_recording();
-        match (which, self.current, self.scope) {
+        match (which, self.edited(), self.scope) {
             (Form::Commands, Some(index), _) => {
                 self.change_action(index, |a| shift(&mut a.commands, group, by))
             }
@@ -1046,13 +1246,13 @@ impl Ui {
             (Deed::Keys(command), _) => {
                 let was = self.recording.as_ref().map(|r| r.command);
                 self.stop_recording();
-                if let Some(index) = self.current.filter(|_| was != Some(command)) {
+                if let Some(index) = self.edited().filter(|_| was != Some(command)) {
                     self.start_recording(index, command);
                 }
             }
             (Deed::Kind(command), Input::Pick(kind)) => {
                 let kinds = describe::kinds(self.w).into_iter().flat_map(|(_, kinds)| kinds);
-                let (Some((_, new)), Some(index)) = (kinds.into_iter().nth(kind), self.current) else {
+                let (Some((_, new)), Some(index)) = (kinds.into_iter().nth(kind), self.edited()) else {
                     return;
                 };
                 self.change_action(index, |a| {
@@ -1062,7 +1262,7 @@ impl Ui {
                 });
             }
             (Deed::MouseOp(command), Input::Pick(which)) => {
-                let Some(index) = self.current else { return };
+                let Some(index) = self.edited() else { return };
                 let op = match which {
                     0 => MouseOp::Click { button: MouseButton::Left, click: ClickKind::Single },
                     _ => MouseOp::Move { to: Anchor::GestureStart, x: 0, y: 0 },
@@ -1083,7 +1283,7 @@ impl Ui {
                 self.change(|c| c.apps.get_mut(i).into_iter().for_each(|a| a.matchers.push(rule.clone())));
             }
             (Deed::File(command), _) => {
-                let Some(index) = self.current else { return };
+                let Some(index) = self.edited() else { return };
                 afterwards(move || {
                     if let Some(path) = window::ask_open(&[]) {
                         with(|ui| ui.file_chosen(index, command, &path));
@@ -1219,7 +1419,7 @@ impl Ui {
                 }
             }
             Act::AddCommand(command) => {
-                if let Some(index) = self.current {
+                if let Some(index) = self.edited() {
                     self.change_action(index, |a| a.commands.push(command));
                 }
             }
@@ -1240,6 +1440,7 @@ impl Ui {
             Act::Commands => {
                 self.stop_redraw();
                 self.side = Side::Commands;
+                self.drawer = true;
             }
             Act::Cut => {
                 self.copy();
@@ -1275,8 +1476,8 @@ impl Ui {
                 "1" => self.go(Page::Overview),
                 "2" => self.go(Page::Actions),
                 "3" => self.go(Page::Library),
-                "4" => self.go(Page::Preferences),
-                "5" => self.go(Page::About),
+                "4" => self.go(Page::Commands),
+                "5" => self.go(Page::Preferences),
                 "n" if self.page == Page::Actions => self.new_action(),
                 "n" if self.page == Page::Library => self.new_gesture(),
                 "c" if self.page == Page::Actions => self.copy(),
@@ -1300,7 +1501,7 @@ impl Ui {
             () if is(Key::F2) => self.renaming = self.current,
             () if is(Key::Delete) => self.delete(),
             () if is(Key::Escape) && self.redraw != Redraw::No => self.stop_redraw(),
-            () if is(Key::Escape) => self.side = Side::Gesture,
+            () if is(Key::Escape) => self.close_drawer(),
             () if key == " " && self.current.is_some() => self.toggle_action(self.current.unwrap_or(0)),
             () => return false,
         }
@@ -1332,6 +1533,41 @@ impl Ui {
 }
 
 /// Take over what was imported; what has the same name is replaced.
+/// Where the user's own commands start among the ids: those kept in the
+/// library, then from [`USED`] those only some action has.
+pub const MINE: usize = 1000;
+pub const USED: usize = 2000;
+
+/// An entry of the command library by its id: the built-in ones first,
+/// then from [`MINE`] the user's own, then from [`USED`] the actions'.
+pub fn catalog_entry(config: &Config, language: Language, id: usize) -> Option<(String, Vec<Command>)> {
+    if id >= USED {
+        return used_commands(config).into_iter().nth(id - USED);
+    }
+    match id.checked_sub(MINE) {
+        None => catalog::all().into_iter().nth(id).map(|e| (e.name(language).to_string(), e.commands)),
+        Some(i) => config.library.get(i).map(|a| (a.name.clone(), a.commands.clone())),
+    }
+}
+
+/// The commands of actions that are in neither library, once each.
+pub fn used_commands(config: &Config) -> Vec<(String, Vec<Command>)> {
+    let mut built_in: Vec<Vec<Command>> = catalog::all().into_iter().map(|e| e.commands).collect();
+    built_in.extend(config.library.iter().map(|a| a.commands.clone()));
+    let blank = |c: &Command| matches!(c, Command::Keys { keys } if keys.trim().is_empty());
+    let mut out: Vec<(String, Vec<Command>)> = Vec::new();
+    for a in config.actions.iter().chain(config.apps.iter().flat_map(|p| &p.actions)) {
+        if a.commands.iter().all(blank)
+            || built_in.contains(&a.commands)
+            || out.iter().any(|(_, c)| *c == a.commands)
+        {
+            continue;
+        }
+        out.push((a.name.clone(), a.commands.clone()));
+    }
+    out
+}
+
 fn merge(config: &mut Config, other: Config) {
     fn take<T>(mine: &mut Vec<T>, theirs: Vec<T>, name: fn(&T) -> String) {
         for new in theirs {

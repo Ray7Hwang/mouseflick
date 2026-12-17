@@ -42,6 +42,10 @@ impl Host for Desk {
     fn osd(&mut self, osd: &Osd) {
         paint::text(osd);
     }
+
+    fn tile_to_edge(&self) -> bool {
+        self.0.config().preferences.tile_to_edge
+    }
 }
 
 fn work(shared: &'static Shared, jobs: &Receiver<Job>) {

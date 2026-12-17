@@ -28,6 +28,24 @@ export struct ActionRow {
     part: int,
     /// Something keeps it from working.
     problem: bool,
+    /// The gesture's name, or what to do when there is none.
+    gesture: string,
+    /// How often it was used, or empty.
+    uses: string,
+}
+
+/// An entry of the command library.
+export struct CommandItem {
+    id: int,
+    name: string,
+    keys: [string],
+    does: string,
+    picked: bool,
+}
+
+export struct CommandGroup {
+    title: string,
+    items: [CommandItem],
 }
 
 /// A line of the description on the right.
@@ -120,6 +138,27 @@ export struct DialogText {
 export struct Labels {
     about: string,
     actions: string,
+    close: string,
+    command-steps: string,
+    copy-command: string,
+    delete-command: string,
+    new-command-button: string,
+    col-command: string,
+    col-gesture: string,
+    col-uses: string,
+    command-does: string,
+    command-hint: string,
+    command-how: string,
+    commands: string,
+    custom: string,
+    draw-new: string,
+    gesture-hint: string,
+    no-gesture-yet: string,
+    pick-command-title: string,
+    pick-gesture-title: string,
+    record-keys: string,
+    search-commands: string,
+    settings: string,
     add-command: string,
     back: string,
     browse: string,
@@ -161,7 +200,6 @@ export struct Labels {
     speed: string,
     tagline: string,
     toggle: string,
-    try-hint: string,
     try-it: string,
     undo: string,
     window: string,

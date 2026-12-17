@@ -37,8 +37,17 @@ pub fn words(language: Language) -> &'static Words {
 labels! {
     window: "MouseFlick settings", "MouseFlick 設定", "MouseFlick 设置";
     overview: "Overview", "總覽", "概览";
-    actions: "Actions", "動作", "动作";
+    actions: "Gesture actions", "手勢指令", "手势指令";
     library: "Gestures", "手勢庫", "手势库";
+    commands: "Commands", "指令庫", "指令库";
+    new_command_button: "New command", "新增指令", "新建指令";
+    copy_command: "Make a copy of my own", "複製成我的指令", "复制成我的指令";
+    delete_command: "Delete", "刪除", "删除";
+    command_steps: "Steps", "步驟", "步骤";
+    col_gesture: "Gesture", "手勢", "手势";
+    col_command: "Command", "指令", "指令";
+    col_uses: "Uses", "次數", "次数";
+    settings: "Settings", "設定", "设置";
     preferences: "Preferences", "偏好設定", "偏好";
     about: "About", "關於", "关于";
     undo: "Undo", "復原", "撤销";
@@ -55,8 +64,6 @@ labels! {
     slower: "Slower", "慢一點", "慢一点";
     faster: "Faster", "快一點", "快一点";
     try_it: "Try it", "試一試", "试一试";
-    try_hint: "Draw a gesture here with the left button; nothing is run", "在這裡按住左鍵畫一個手勢，不會真的執行",
-        "在这里按住左键画一个手势，不会真的执行";
 
     search_actions: "Search", "搜尋動作", "搜索动作";
     new_action: "New action", "新增動作", "新建动作";
@@ -64,8 +71,8 @@ labels! {
     no_actions: "No actions here yet. Add one with the + above.", "這裡還沒有動作，按上面的＋新增一個",
         "这里还没有动作，点上面的＋新建一个";
     nothing_found: "Nothing found", "找不到符合的項目", "没有找到";
-    list_hint: "Click an arrow for on or off, right-click for more",
-        "按箭頭啟用或停用，按兩下名稱改名，按右鍵有更多選項", "点箭头启用或停用，双击名字改名，右键有更多";
+    list_hint: "Click the gesture or the command to change it, right-click for more",
+        "點手勢或指令就能換，按右鍵有更多選項", "点手势或指令就能换，右键有更多";
     toggle: "Switch on or off:", "啟用或停用", "启用或停用";
     rename: "Rename", "重新命名", "改名";
     record: "Record", "錄製", "录制";
@@ -83,6 +90,20 @@ labels! {
     move_down: "Move down", "下移", "下移";
     remove: "Remove", "移除", "移除";
 
+    pick_gesture_title: "Pick a gesture", "選一個手勢", "选一个手势";
+    pick_command_title: "What should it do?", "要做什麼？", "要做什么？";
+    draw_new: "Draw one", "自己畫一個", "自己画一个";
+    record_keys: "Record keys", "錄製快捷鍵", "录制快捷键";
+    custom: "Custom…", "自訂…", "自定义…";
+    close: "Close", "關閉", "关闭";
+    search_commands: "Search commands", "搜尋指令", "搜索指令";
+    command_does: "Does", "做什麼", "做什么";
+    command_how: "How", "怎麼做", "怎么做";
+    command_hint: "To run it with a gesture, pair the two in Gesture actions.",
+        "要用手勢執行它，到「手勢指令」裡配一個手勢。", "要用手势执行它，到“手势指令”里配一个手势。";
+    gesture_hint: "To make it do something, pair it with a command in Gesture actions.",
+        "要讓它做事，到「手勢指令」裡配一條指令。", "要让它做事，到“手势指令”里配一条指令。";
+    no_gesture_yet: "Pick a gesture", "選手勢", "选手势";
     search_gestures: "Search", "搜尋手勢", "搜索手势";
     new_gesture: "New gesture", "新增手勢", "新建手势";
     samples: "Learned strokes", "學過的筆畫", "学过的笔画";
@@ -96,6 +117,18 @@ labels! {
 
 words! {
     // The overview.
+    k_edit: "Editing", "編輯", "编辑";
+    k_window: "Windows", "視窗", "窗口";
+    k_browser: "Browser", "瀏覽器", "浏览器";
+    k_system: "System", "系統", "系统";
+    k_media: "Media", "媒體", "媒体";
+    k_open: "Open", "開啟", "打开";
+    k_own: "MouseFlick", "MouseFlick", "MouseFlick";
+    k_mine: "My commands", "我的指令", "我的指令";
+    k_used: "In gesture actions", "手勢指令裡的", "手势指令里的";
+    new_command: "New command", "新指令", "新指令";
+    taken_from: "Moved {} here from “{}”", "已把 {} 從「{}」移過來", "已把 {} 从“{}”移过来";
+    command_set: "{} now does “{}”", "{} 改成「{}」", "{} 改成“{}”";
     running: "Running", "執行中", "运行中";
     paused: "Paused", "已暫停", "已暂停";
     stopped: "Not running", "未執行", "没有运行";
@@ -160,8 +193,10 @@ words! {
     fact_note: "Note", "狀態", "状态";
     is_off: "Switched off: drawing it does nothing", "已停用，畫了也不會執行", "已停用，画了也不会执行";
     uses: "Used {} times", "用過 {} 次", "用过 {} 次";
-    redraw_hint: "Hold the left button and draw the new gesture here", "在這裡按住左鍵，畫出新的手勢", "在这里按住左键，画出新的手势";
-    add_hint: "Hold the left button and draw another gesture for it", "在這裡按住左鍵，再畫一個手勢", "在这里按住左键，再画一个手势";
+    redraw_hint: "Hold the {} and draw the new gesture here", "在這裡按住{}，畫出新的手勢", "在这里按住{}，画出新的手势";
+    add_hint: "Hold the {} and draw another gesture for it", "在這裡按住{}，再畫一個手勢", "在这里按住{}，再画一个手势";
+    try_hint: "Draw a gesture here with the {}; nothing is run", "在這裡按住{}畫一個手勢，不會真的執行",
+        "在这里按住{}画一个手势，不会真的执行";
     too_short: "That was too short. Try again, a little bigger.", "畫得太短了，再畫大一點試試", "画得太短了，再画大一点试试";
 
     // Scopes and programs.
@@ -364,8 +399,6 @@ words! {
     l_letters: "Letters", "字母", "字母";
     l_own: "Yours", "自己的手勢", "自己的手势";
     l_buttons: "Wheel and buttons", "滾輪和按鍵", "滚轮和按键";
-    l_used_by: "Used by", "用在", "用在";
-    l_unused: "Not used yet", "還沒有動作使用", "还没有动作用它";
     l_by_lines: "Told by its directions, so there is nothing to learn", "依方向辨識，不需要學習", "按方向认，不用学习";
     l_by_button: "Made with the mouse buttons, so there is nothing to draw", "用滑鼠按鍵操作，不需要畫",
         "用鼠标按键操作，不用画";
@@ -399,12 +432,22 @@ words! {
     s_relaxed: "Relaxed", "寬鬆", "宽松";
     s_strict: "Strict", "嚴格", "严格";
     s_exclusive: "Only in the programs I added", "只在新增的程式裡使用", "只在添加过的程序里使用";
+    s_look: "Look", "外觀", "外观";
+    s_appearance: "Colours", "色彩", "主题";
+    s_light: "Light", "淺色", "浅色";
+    s_dark: "Dark", "深色", "深色";
     s_screen: "On the screen", "畫面顯示", "屏幕显示";
     s_trail: "Show the trail", "顯示軌跡", "显示轨迹";
     s_trail_color: "Trail colour", "軌跡顏色", "轨迹颜色";
     s_trail_width: "Trail width", "軌跡粗細", "轨迹粗细";
     s_name: "Show the action's name", "顯示動作名稱", "显示动作名";
     s_learn: "Offer to teach unknown gestures", "畫出不認得的手勢時，詢問要不要學習", "画出不认得的手势时，问我要不要学习";
+    s_windows: "Windows", "視窗", "窗口";
+    s_tile_edge: "Put 1/3, 1/2, 2/3 and 3/4 windows against a side", "1/3、1/2、2/3、3/4 視窗自動靠邊",
+        "1/3、1/2、2/3、3/4 窗口自动靠边";
+    s_tile_edge_hint: "Off: the top left corner stays. On: left or right, top or bottom on a portrait screen",
+        "關閉時左上角不動，只改大小；開啟後靠左邊或右邊，直立螢幕靠上邊或下邊",
+        "关掉时左上角不动，只改大小；打开后靠左边或右边，竖屏靠上边或下边";
     s_mouse: "Pointer speed", "滑鼠指標速度", "鼠标指针速度";
     s_remember: "Remember the speed of every mouse", "記住每隻滑鼠的速度", "记住每只鼠标的速度";
     s_remember_hint: "Set when you change to another mouse or the touchpad", "換滑鼠或改用觸控板時自動套用",

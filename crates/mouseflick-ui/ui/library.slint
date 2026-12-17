@@ -5,15 +5,23 @@ import { DrawingPad } from "pad.slint";
 import { FormView } from "form.slint";
 import { Button, Card, Field, GestureView, IconButton, Icons, Label, Press, Quiet, Scroll } from "widgets.slint";
 
-component TileView inherits Press {
+export component TileView inherits Press {
     in property <Tile> tile;
+    /// In the drawer of an action: picking gives it this gesture.
+    in property <bool> choosing;
     border-radius: 8px;
     border-width: 1px;
     border-color: root.tile.picked ? Theme.accent : root.hover ? Theme.quiet : Theme.line;
     background: root.tile.picked ? Theme.tint : Theme.card;
     animate border-color, background { duration: Theme.quick; }
     label: root.tile.title;
-    clicked => { App.pick-tile(root.tile.name); }
+    clicked => {
+        if (root.choosing) {
+            App.choose-gesture(root.tile.name);
+        } else {
+            App.pick-tile(root.tile.name);
+        }
+    }
     VerticalLayout {
         padding: 2px;
         alignment: center;

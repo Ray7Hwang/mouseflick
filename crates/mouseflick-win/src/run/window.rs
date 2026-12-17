@@ -23,7 +23,7 @@ use super::{Target, find, keyboard, reason};
 /// The classes of the desktop and the taskbars.
 const SHELL_CLASSES: [&str; 4] = ["Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"];
 
-pub(super) fn operate(op: WindowOp, target: &Target) -> Result<(), String> {
+pub(super) fn operate(op: WindowOp, target: &Target, to_edge: bool) -> Result<(), String> {
     let hwnd = of(target)?;
     // A gesture over the desktop or the taskbar must not move or close that.
     if SHELL_CLASSES.contains(&find::class_of(hwnd).as_str()) {
@@ -47,7 +47,7 @@ pub(super) fn operate(op: WindowOp, target: &Target) -> Result<(), String> {
             unsafe { PostMessageW(Some(hwnd), WM_SYSCOMMAND, WPARAM(SC_CLOSE as usize), LPARAM(0)) }
                 .map_err(reason)?;
         }
-        WindowOp::Tile { part } => tile(hwnd, part)?,
+        WindowOp::Tile { part } => tile(hwnd, part, to_edge)?,
         WindowOp::Move { x, y } => {
             unmaximize(hwnd);
             move_to(hwnd, x, y)?;
@@ -84,8 +84,9 @@ pub(super) fn answers(hwnd: HWND) -> bool {
     sent.0 != 0
 }
 
-/// Give the window `part` of its screen, against the side it is nearer to.
-fn tile(hwnd: HWND, part: Part) -> Result<(), String> {
+/// Give the window `part` of its screen: where it is, or against the side it
+/// is nearer to.
+fn tile(hwnd: HWND, part: Part, to_edge: bool) -> Result<(), String> {
     let work = Monitor::showing(hwnd)?.work;
     // Maximized, it is in the middle: the same as filling the work area.
     let maximized = is_maximized(hwnd);
@@ -93,7 +94,7 @@ fn tile(hwnd: HWND, part: Part) -> Result<(), String> {
     let from = if maximized { work } else { Bounds::of(hwnd)?.frame };
     // Minimized windows can come back maximized.
     unmaximize(hwnd);
-    let goal = tile::place(from, work, part);
+    let goal = tile::place(from, work, part, to_edge);
     // Twice: on a screen with another scaling, the window resizes itself and
     // its borders change.
     for _ in 0..2 {
@@ -105,8 +106,18 @@ fn tile(hwnd: HWND, part: Part) -> Result<(), String> {
     }
     // It may not go that small: then keep it on the screen at least.
     let bounds = Bounds::of(hwnd)?;
-    let kept = against_side(goal, bounds.frame, work);
+    let kept =
+        if to_edge { against_side(goal, bounds.frame, work) } else { inside(goal, bounds.frame, work) };
     if kept == bounds.frame { Ok(()) } else { set_rect(hwnd, bounds.window_for(kept)) }
+}
+
+/// `frame` with its top left corner where `goal` has it, moved back onto
+/// `work` if it went off.
+fn inside(goal: Rect, frame: Rect, work: Rect) -> Rect {
+    let fit = |at: i32, size: i32, low: i32, high: i32| at.min(high - size).max(low);
+    let left = fit(goal.left, frame.width(), work.left, work.right);
+    let top = fit(goal.top, frame.height(), work.top, work.bottom);
+    Rect::sized(left, top, frame.width(), frame.height())
 }
 
 /// `frame` moved to the side of `work` that `goal` is against.

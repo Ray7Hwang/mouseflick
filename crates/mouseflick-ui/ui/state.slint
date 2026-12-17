@@ -3,13 +3,14 @@
 // here.
 
 import {
-    ActionRow, Chip, DialogText, Fact, FormGroup, Glyph, Labels, LibraryDetail, MenuItem, Tile, TileGroup, TopRow
+    ActionRow, Chip, CommandGroup, CommandItem, DialogText, Fact, FormGroup, Glyph, Labels, LibraryDetail, MenuItem, Tile, TileGroup, TopRow
 } from "types.slint";
 
-export enum Page { overview, actions, library, preferences, about }
+export enum Page { overview, actions, library, commands, preferences, about }
 
 /// What the right half of the actions page shows.
-export enum Side { gesture, commands, program }
+/// `library`: picking from the command library.
+export enum Side { gesture, commands, program, library }
 
 /// Where a stroke is drawn.
 export enum Pad { none, try-it, redraw, learn }
@@ -64,6 +65,34 @@ export global App {
     callback open-program();
     /// What was done to the action: see `Shortcut` on the Rust side.
     callback shortcut(key: string, control: bool, shift: bool, alt: bool) -> bool;
+
+    // Drawing pads take the right button when gestures are drawn with the
+    // left one: the background program would take the left one for itself.
+    in property <bool> pen-right;
+    in property <string> try-hint;
+
+    // The drawer over the actions, and what it shows.
+    in property <bool> drawer;
+    callback open-drawer(index: int, which: int);
+    callback close-drawer();
+    callback choose-gesture(name: string);
+    callback choose-command(id: int);
+    callback custom-commands();
+
+    // The command library.
+    in property <[CommandGroup]> catalog;
+    in property <string> command-name;
+    in property <string> command-kind;
+    in property <string> command-does;
+    in property <[string]> command-keys;
+    callback search-commands(text: string);
+    callback pick-command(id: int);
+    /// The command picked is one's own: it can be changed.
+    in property <bool> command-mine;
+    in property <bool> command-renaming;
+    callback new-command(copy: bool);
+    callback rename-command(name: string);
+    callback delete-command();
 
     // The right half.
     in property <Side> side;

@@ -164,25 +164,63 @@ export component OverviewPage inherits Rectangle {
                         wrap: word-wrap;
                     }
                 }
+                // Like the start button of a sports car: green while gestures
+                // run, red while paused, grey when the program is not running.
                 VerticalLayout {
                     alignment: center;
                     round := Press {
-                        width: 84px;
-                        height: 84px;
-                        border-radius: 42px;
+                        property <bool> lit: App.running && !App.paused;
+                        width: 88px;
+                        height: 88px;
+                        border-radius: 44px;
                         enabled: App.running;
                         label: App.paused ? App.t.resume : App.t.pause;
-                        background: App.paused || !App.running ? Theme.hover : Theme.accent;
-                        opacity: round.down ? 0.85 : 1;
-                        animate background { duration: 200ms; }
+                        // The metal ring around it.
+                        background: @linear-gradient(160deg, #6b6e74 0%, #2a2c30 55%, #141518 100%);
+                        drop-shadow-blur: App.running ? 22px : 6px;
+                        drop-shadow-color: round.lit ? #1ed75f80 : App.running ? #ff1e1e80 : #00000050;
                         clicked => { App.toggle-pause(); }
-                        Label {
-                            width: 100%;
-                            height: 100%;
-                            text: round.label;
-                            horizontal-alignment: center;
-                            font-weight: 600;
-                            color: App.paused || !App.running ? Theme.quiet : Theme.on-accent;
+                        Rectangle {
+                            x: 7px;
+                            y: 7px;
+                            width: parent.width - 14px;
+                            height: self.width;
+                            border-radius: self.width / 2;
+                            border-width: 1px;
+                            border-color: round.lit ? #7dffa8 : App.running ? #ff7a7a : #a4a7ad;
+                            background: round.lit
+                                ? @radial-gradient(circle, #4cf08a 0%, #12b84a 55%, #05652a 100%)
+                                : App.running
+                                ? @radial-gradient(circle, #ff5a4f 0%, #e10600 55%, #8c0000 100%)
+                                : @radial-gradient(circle, #9a9da3 0%, #6c6f75 60%, #45474c 100%);
+                            opacity: round.down ? 0.8 : round.hover ? 0.95 : 1;
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 1px;
+                                Text {
+                                    text: "ENGINE";
+                                    font-size: 8px;
+                                    font-weight: 700;
+                                    letter-spacing: 1px;
+                                    color: #ffffffcc;
+                                    horizontal-alignment: center;
+                                }
+                                Text {
+                                    text: round.label;
+                                    font-size: 15px * Theme.scale;
+                                    font-weight: 700;
+                                    color: white;
+                                    horizontal-alignment: center;
+                                }
+                                Text {
+                                    text: "START · STOP";
+                                    font-size: 7px;
+                                    font-weight: 700;
+                                    letter-spacing: 0.5px;
+                                    color: #ffffffb3;
+                                    horizontal-alignment: center;
+                                }
+                            }
                         }
                     }
                 }
@@ -197,7 +235,7 @@ export component OverviewPage inherits Rectangle {
                 Quiet { text: App.t.fired-before; }
                 Label {
                     text: App.fired;
-                    font-size: 30px * Theme.scale;
+                    font-size: 22px * Theme.scale;
                     font-weight: 600;
                 }
                 Quiet { text: App.t.fired-after; }
@@ -206,7 +244,8 @@ export component OverviewPage inherits Rectangle {
         SpeedCard {
             row: 0;
             col: 2;
-            width: (root.width - 50px) * 0.3077;
+            // Half as wide again as it was; the count gives way.
+            width: (root.width - 50px) * 0.4615;
         }
         Card {
             row: 1;
@@ -297,7 +336,7 @@ export component OverviewPage inherits Rectangle {
                 DrawingPad {
                     vertical-stretch: 1;
                     pad: Pad.try-it;
-                    note: App.t.try-hint;
+                    note: App.try-hint;
                 }
             }
         }

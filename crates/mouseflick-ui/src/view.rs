@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use mouseflick_core::command::{Command, WindowOp};
-use mouseflick_core::config::Action;
+use mouseflick_core::config::{Action, Appearance, Button};
 use mouseflick_core::geometry::Point;
 use mouseflick_core::gesture::ButtonGesture;
 use mouseflick_core::i18n::{Language, fill};
@@ -19,14 +19,17 @@ use crate::gestures::{self, Pictures};
 use crate::lists::{Groups, List};
 use crate::words::labels;
 use crate::{
-    ActionRow, App, Chip, Control, DialogText, Fact, Form, FormGroup, FormRow, Glyph, LibraryDetail,
-    MenuItem, Page, SettingsWindow, Side, Theme, Tile, TileGroup, TopRow, describe,
+    ActionRow, App, Chip, CommandGroup, CommandItem, Control, DialogText, Fact, Form, FormGroup, FormRow,
+    Glyph, LibraryDetail, MenuItem, Page, SettingsWindow, Side, Theme, Tile, TileGroup, TopRow, catalog,
+    describe,
 };
 
 /// How many gestures the overview lists.
 const TOP: usize = 6;
 
 type Same<T> = List<T, T>;
+/// A group of the command library: its title, its entries and their keys.
+type Shelf = (String, Vec<(CommandItem, Vec<String>)>);
 type FormModel = Groups<form::Head, form::Row, FormRow, FormGroup>;
 
 /// The lists on screen.
@@ -44,6 +47,7 @@ pub struct Shown {
     entry: FormModel,
     settings: FormModel,
     tiles: Groups<String, Tile, Tile, TileGroup>,
+    catalog: Groups<String, (CommandItem, Vec<String>), CommandItem, CommandGroup>,
     samples: Same<Glyph>,
     guesses: Same<Tile>,
     menu: Same<MenuItem>,
@@ -63,6 +67,7 @@ impl Shown {
             entry: Groups::default(),
             settings: Groups::default(),
             tiles: Groups::default(),
+            catalog: Groups::default(),
             samples: List::default(),
             guesses: List::default(),
             menu: List::default(),
@@ -76,6 +81,7 @@ impl Shown {
         app.set_entry(shown.entry.model());
         app.set_settings(shown.settings.model());
         app.set_tiles(shown.tiles.model());
+        app.set_catalog(shown.catalog.model());
         app.set_samples(shown.samples.model());
         app.set_guesses(shown.guesses.model());
         app.set_menu(shown.menu.model());
@@ -83,9 +89,6 @@ impl Shown {
         // Larger than this, the pages would not fit a laptop's screen.
         let scale = mouseflick_win::paint::text_size_percent().min(150) as f32 / 100.0;
         window.global::<Theme>().set_scale(scale);
-        let (width, height) = mouseflick_win::window::room();
-        window.set_wanted_width((980.0f32).min(width - 40.0));
-        window.set_wanted_height((600.0f32).min(height - 60.0));
         shown
     }
 }
@@ -147,6 +150,18 @@ impl Ui {
         }
         app.set_page(self.page);
         app.set_pad(self.pad);
+        app.set_drawer(self.drawer && self.page == Page::Actions);
+        app.set_pen_right(self.pen_right());
+        app.set_try_hint(fill(self.w.try_hint, &[self.pen_name()]).into());
+        let appearance = match self.config.preferences.appearance {
+            Appearance::System => 0,
+            Appearance::Light => 1,
+            Appearance::Dark => 2,
+        };
+        if self.window.get_appearance() != appearance {
+            self.window.set_appearance(appearance);
+            self.dress();
+        }
         let w = self.w;
         let (state, hint) = match self.running {
             Running::On => {
@@ -171,7 +186,8 @@ impl Ui {
         match self.page {
             Page::Overview => self.show_overview(),
             Page::Actions => self.show_actions(),
-            Page::Library => self.show_library(),
+            Page::Library => self.show_library(false),
+            Page::Commands => self.show_commands(),
             Page::Preferences => {
                 let rows = self.rows(Form::Preferences);
                 show_form(&mut self.shown.settings, rows);
@@ -271,6 +287,7 @@ impl Ui {
 
     fn show_actions(&mut self) {
         let w = self.w;
+        let t = labels(self.language);
         let app = self.window.global::<App>();
         let program = self.scope.map(|i| &self.config.apps[i]);
         let scope = program.map_or(w.everywhere.into(), |a| {
@@ -316,13 +333,28 @@ impl Ui {
                 },
                 part: part.map_or(-1, |p| p as i32),
                 problem: a.enabled && !self.problems(a, rivals[i].map(|r| (r < i, &list[r]))).is_empty(),
+                gesture: if gesture.is_empty() {
+                    t.no_gesture_yet.clone()
+                } else {
+                    gestures::name(gesture, w).into()
+                },
+                uses: match a.gestures.iter().map(|g| self.usage.of(g)).sum::<u64>() {
+                    0 => "".into(),
+                    n => grouped(n).into(),
+                },
             };
             rows.push((row, keys));
         }
         self.shown.actions.show(rows, |(row, keys)| ActionRow { keys: strings(keys), ..row.clone() });
         app.set_current(self.current.map_or(-1, |i| i as i32));
         match self.side {
-            Side::Gesture => self.show_gesture(&rivals),
+            Side::Gesture => {
+                self.show_gesture(&rivals);
+                if self.drawer {
+                    self.show_library(true);
+                }
+            }
+            Side::Library => self.show_catalog(),
             side => {
                 let (form, title) = match side {
                     Side::Commands => (Form::Commands, self.action().map(|a| a.name.clone())),
@@ -333,6 +365,16 @@ impl Ui {
                 show_form(&mut self.shown.form, rows);
             }
         }
+    }
+
+    /// Gestures drawn with the left button: the pads take the right one, as
+    /// the background program takes the left one wherever it is held.
+    fn pen_right(&self) -> bool {
+        self.config.preferences.trigger_button == Button::Left
+    }
+
+    fn pen_name(&self) -> &'static str {
+        if self.pen_right() { self.w.right_button } else { self.w.left_button }
     }
 
     /// What keeps an action from working. `rival`: an action with the same
@@ -359,7 +401,8 @@ impl Ui {
         let app = self.window.global::<App>();
         app.set_redrawing(self.redraw != Redraw::No);
         let hint = if self.redraw == Redraw::Add && !gesture.is_empty() { w.add_hint } else { w.redraw_hint };
-        let note = if self.pad_note.is_empty() { hint } else { &self.pad_note };
+        let hint = fill(hint, &[self.pen_name()]);
+        let note = if self.pad_note.is_empty() { &hint } else { &self.pad_note };
         app.set_redraw_note(note.into());
         app.set_glyph(self.shown.pictures.of(&self.config, &gesture));
         app.set_replay(self.replay);
@@ -416,15 +459,21 @@ impl Ui {
         }
     }
 
-    fn show_library(&mut self) {
+    /// The gestures. `choosing`: in the drawer of an action, where each
+    /// tells which action of the list has it; in the library, nothing of
+    /// the actions.
+    fn show_library(&mut self, choosing: bool) {
         let w = self.w;
-        // The first action of every gesture in use.
         let mut users: HashMap<String, String> = HashMap::new();
-        for a in self.config.actions.iter().chain(self.config.apps.iter().flat_map(|a| &a.actions)) {
-            for g in &a.gestures {
-                users.entry(gestures::same_as(&self.config, g)).or_insert_with(|| a.name.clone());
+        if choosing {
+            for a in self.actions() {
+                for g in &a.gestures {
+                    users.entry(gestures::same_as(&self.config, g)).or_insert_with(|| a.name.clone());
+                }
             }
         }
+        let current =
+            self.action().and_then(|a| a.gestures.first()).map(|g| gestures::same_as(&self.config, g));
         let catalogue = gestures::catalogue(&self.config);
         let is_there = catalogue.iter().any(|(_, names)| names.contains(&self.tile));
         if !is_there && self.config.gesture(&self.tile).is_none() && self.stroke.is_none() {
@@ -436,8 +485,10 @@ impl Ui {
         for (kind, names) in catalogue {
             let mut tiles = Vec::new();
             for name in names.iter().filter(|n| query.is_empty() || gestures::fits(n, &query, w)) {
-                let user = users.get(&gestures::same_as(&self.config, name)).cloned().unwrap_or_default();
-                tiles.push(self.tile(name, &user, *name == picked));
+                let key = gestures::same_as(&self.config, name);
+                let user = users.get(&key).cloned().unwrap_or_default();
+                let lit = if choosing { current.as_ref() == Some(&key) } else { *name == picked };
+                tiles.push(self.tile(name, &user, lit));
             }
             if !tiles.is_empty() {
                 groups.push((kind.title(w).to_string(), tiles));
@@ -487,6 +538,136 @@ impl Ui {
         app.set_learn_note(if self.pad_note.is_empty() { w.l_draw } else { &self.pad_note }.into());
         let rows = self.rows(Form::Gesture);
         show_form(&mut self.shown.entry, rows);
+    }
+
+    /// The command library, on its page or in the drawer.
+    fn catalog_groups(&self, picked: Option<usize>) -> Vec<Shelf> {
+        let w = self.w;
+        let query = self.command_query.trim().to_lowercase();
+        // Media keys are named by what they do: their names say nothing more.
+        let item = |id: usize, name: &str, commands: &[Command], media: bool| {
+            let keys = match commands {
+                [Command::Keys { keys }] if !media => caps(&describe::tidy_keys(keys)),
+                _ => Vec::new(),
+            };
+            let does = if media { String::new() } else { describe::brief(commands, self.language) };
+            let found = query.is_empty()
+                || name.to_lowercase().contains(&query)
+                || does.to_lowercase().contains(&query)
+                || keys.iter().any(|k| k.to_lowercase().contains(&query));
+            found.then(|| {
+                let shown = CommandItem {
+                    id: id as i32,
+                    name: name.into(),
+                    keys: ModelRc::default(),
+                    // Window steps are named by what they do: once is enough.
+                    does: if keys.is_empty() && does != name { does.into() } else { "".into() },
+                    picked: picked == Some(id),
+                };
+                (shown, keys)
+            })
+        };
+        let all = catalog::all();
+        let mut groups = Vec::new();
+        for kind in catalog::KINDS {
+            let items: Vec<_> = all
+                .iter()
+                .enumerate()
+                .filter(|(_, e)| e.kind == kind)
+                .filter_map(|(id, e)| {
+                    item(id, e.name(self.language), &e.commands, kind == catalog::Kind::Media)
+                })
+                .collect();
+            if !items.is_empty() {
+                groups.push((kind.title(w).to_string(), items));
+            }
+        }
+        let mine: Vec<_> = self
+            .config
+            .library
+            .iter()
+            .enumerate()
+            .filter_map(|(i, a)| item(crate::app::MINE + i, &a.name, &a.commands, false))
+            .collect();
+        if !mine.is_empty() {
+            groups.push((w.k_mine.to_string(), mine));
+        }
+        let used: Vec<_> = crate::app::used_commands(&self.config)
+            .iter()
+            .enumerate()
+            .filter_map(|(i, (name, commands))| item(crate::app::USED + i, name, commands, false))
+            .collect();
+        if !used.is_empty() {
+            groups.push((w.k_used.to_string(), used));
+        }
+        groups
+    }
+
+    fn show_catalog_model(&mut self, groups: Vec<Shelf>) {
+        self.shown.catalog.show(
+            groups,
+            |(item, keys)| CommandItem { keys: strings(keys), ..item.clone() },
+            |_, title, items| CommandGroup { title: title.as_str().into(), items },
+        );
+    }
+
+    /// The drawer: what the action could do.
+    fn show_catalog(&mut self) {
+        let commands = self.action().map(|a| a.commands.clone()).unwrap_or_default();
+        let picked = self.catalog_id(&commands);
+        let groups = self.catalog_groups(picked);
+        self.show_catalog_model(groups);
+    }
+
+    /// Which entry of the library these commands are.
+    fn catalog_id(&self, commands: &[Command]) -> Option<usize> {
+        let built_in = catalog::all().iter().position(|e| e.commands == commands);
+        let mine =
+            || self.config.library.iter().position(|a| a.commands == commands).map(|i| crate::app::MINE + i);
+        let used = || {
+            crate::app::used_commands(&self.config)
+                .iter()
+                .position(|(_, c)| c == commands)
+                .map(|i| crate::app::USED + i)
+        };
+        built_in.or_else(mine).or_else(used)
+    }
+
+    fn show_commands(&mut self) {
+        let w = self.w;
+        let mut groups = self.catalog_groups(Some(self.command_pick));
+        let visible =
+            groups.iter().flat_map(|(_, items)| items).any(|(i, _)| i.id as usize == self.command_pick);
+        if !visible && let Some((first, _)) = groups.first().and_then(|(_, items)| items.first()) {
+            self.command_pick = first.id as usize;
+            for (item, _) in groups.iter_mut().flat_map(|(_, items)| items.iter_mut()) {
+                item.picked = item.id as usize == self.command_pick;
+            }
+        }
+        let kind = groups
+            .iter()
+            .find(|(_, items)| items.iter().any(|(i, _)| i.id as usize == self.command_pick))
+            .map(|(title, _)| title.clone())
+            .unwrap_or_default();
+        self.show_catalog_model(groups);
+        let app = self.window.global::<App>();
+        let entry = crate::app::catalog_entry(&self.config, self.language, self.command_pick);
+        let (name, commands) = entry.unwrap_or_default();
+        let keys = match commands.as_slice() {
+            [Command::Keys { keys }] => caps(&describe::tidy_keys(keys)),
+            _ => Vec::new(),
+        };
+        app.set_command_name(name.into());
+        app.set_command_kind(kind.into());
+        app.set_command_does(describe::list(&commands, self.language).into());
+        app.set_command_keys(strings(&keys));
+        // One's own: its steps can be changed there.
+        let mine = self.edited_mine();
+        app.set_command_mine(mine);
+        app.set_command_renaming(mine && self.renaming.is_some());
+        let rows = if mine { self.rows(Form::Commands) } else { Vec::new() };
+        show_form(&mut self.shown.form, rows);
+        let _ = w;
     }
 
     fn show_about(&self) {
@@ -714,12 +895,23 @@ pub fn connect(window: &SettingsWindow) {
         });
     });
     app.on_redraw(|| with(Ui::toggle_redraw));
-    app.on_stop_editing(|| {
+    app.on_stop_editing(|| with(Ui::stop_editing));
+    app.on_open_drawer(|i, which| with(|ui| ui.open_drawer(at(i), which)));
+    app.on_close_drawer(|| with(Ui::close_drawer));
+    app.on_choose_gesture(|name| with(|ui| ui.choose_gesture(&name)));
+    app.on_choose_command(|id| with(|ui| ui.choose_command(at(id))));
+    app.on_custom_commands(|| with(Ui::custom_commands));
+    app.on_search_commands(|text| with(|ui| ui.command_query = text.into()));
+    app.on_pick_command(|id| {
         with(|ui| {
             ui.stop_recording();
-            ui.side = Side::Gesture;
+            ui.renaming = None;
+            ui.command_pick = at(id);
         });
     });
+    app.on_new_command(|copy| with(|ui| ui.new_command(copy)));
+    app.on_rename_command(|name| with(|ui| ui.rename_command(&name)));
+    app.on_delete_command(|| with(Ui::delete_command));
 
     app.on_edit(|form, group, row, text| with(|ui| ui.apply(form, at(group), at(row), Input::Text(&text))));
     app.on_leave(|form, group, _| with(|ui| ui.left(form, at(group))));

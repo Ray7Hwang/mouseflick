@@ -15,6 +15,7 @@
 #![deny(unsafe_code)]
 
 mod app;
+mod catalog;
 mod describe;
 mod form;
 mod gestures;

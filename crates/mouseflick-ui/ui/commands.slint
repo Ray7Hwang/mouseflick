@@ -1,0 +1,281 @@
+// The command library: what can be done, nothing about gestures.
+
+import { App, Form } from "state.slint";
+import { CommandItem } from "types.slint";
+import { Theme } from "theme.slint";
+import { Choice, FormView } from "form.slint";
+import { Button, Card, Field, Keycap, Label, Press, Quiet, Scroll } from "widgets.slint";
+
+/// One entry as a card.
+component CommandTile inherits Press {
+    in property <CommandItem> item;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: root.item.picked ? Theme.accent : root.hover ? Theme.quiet : Theme.line;
+    background: root.item.picked ? Theme.tint : Theme.card;
+    animate border-color, background { duration: Theme.quick; }
+    label: root.item.name;
+    clicked => { App.pick-command(root.item.id); }
+    VerticalLayout {
+        padding: 8px;
+        alignment: center;
+        spacing: 3px;
+        Label {
+            text: root.item.name;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if root.item.does != "": Quiet {
+            text: root.item.does;
+            font-size: 11px * Theme.scale;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        if root.item.keys.length > 0: HorizontalLayout {
+            alignment: center;
+            spacing: 3px;
+            for key in root.item.keys: Keycap { text: key; }
+        }
+    }
+}
+
+/// One entry as a row, to pick it for an action.
+export component CommandRow inherits Press {
+    in property <CommandItem> item;
+    callback chosen();
+    height: 34px * Theme.scale;
+    border-radius: 6px;
+    background: root.item.picked ? Theme.tint : root.hover ? Theme.hover : transparent;
+    label: root.item.name;
+    clicked => { root.chosen(); }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 8px;
+        Label {
+            text: root.item.name;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.item.keys.length == 0: Quiet {
+            text: root.item.does;
+            font-size: Theme.small;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+            overflow: elide;
+            max-width: root.width * 0.5;
+        }
+        if root.item.keys.length > 0: HorizontalLayout {
+            spacing: 3px;
+            for key in root.item.keys: VerticalLayout {
+                alignment: center;
+                Keycap { text: key; }
+            }
+        }
+    }
+}
+
+component Tiles inherits Card {
+    VerticalLayout {
+        padding: 16px;
+        padding-right: 8px;
+        padding-bottom: 8px;
+        spacing: 10px;
+        HorizontalLayout {
+            padding-right: 8px;
+            spacing: 8px;
+            Field {
+                horizontal-stretch: 1;
+                clearable: true;
+                placeholder: App.t.search-commands;
+                edited(text) => { App.search-commands(text); }
+            }
+            Button {
+                text: "+ " + App.t.new-command-button;
+                primary: true;
+                clicked => { App.new-command(false); }
+            }
+        }
+        place := Scroll {
+            property <length> between: 8px;
+            property <int> columns: Theme.scale > 1.2 ? 3 : 4;
+            property <length> tile: (self.width - 10px - (self.columns - 1) * self.between) / self.columns;
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: start;
+                for group in App.catalog: VerticalLayout {
+                    Quiet {
+                        height: 30px * Theme.scale;
+                        text: group.title;
+                        font-size: Theme.small;
+                    }
+                    Rectangle {
+                        property <length> tall: 64px * Theme.scale;
+                        height: ceil(group.items.length / place.columns) * (self.tall + place.between);
+                        for item[i] in group.items: CommandTile {
+                            x: mod(i, place.columns) * (place.tile + place.between);
+                            y: floor(i / place.columns) * (parent.tall + place.between);
+                            width: place.tile;
+                            height: parent.tall;
+                            item: item;
+                        }
+                    }
+                }
+                if App.catalog.length == 0: Quiet {
+                    height: 80px;
+                    text: App.t.nothing-found;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+/// A built-in command, or one an action has: to look at.
+component About inherits VerticalLayout {
+    spacing: 12px;
+    alignment: start;
+    VerticalLayout {
+        spacing: 2px;
+        Label {
+            text: App.command-name;
+            font-size: 17px * Theme.scale;
+            font-weight: 600;
+            wrap: word-wrap;
+        }
+        Quiet { text: App.command-kind; }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        Quiet {
+            width: 56px * Theme.scale;
+            text: App.t.command-does;
+            vertical-alignment: top;
+        }
+        Label {
+            horizontal-stretch: 1;
+            text: App.command-does;
+            wrap: word-wrap;
+        }
+    }
+    if App.command-keys.length > 0: HorizontalLayout {
+        spacing: 12px;
+        Quiet {
+            width: 56px * Theme.scale;
+            text: App.t.command-how;
+        }
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            alignment: start;
+            spacing: 4px;
+            for key in App.command-keys: Keycap { text: key; }
+        }
+    }
+    Rectangle { height: 4px; }
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            text: App.t.copy-command;
+            clicked => { App.new-command(true); }
+        }
+    }
+    Quiet {
+        text: App.t.command-hint;
+        font-size: Theme.small;
+        wrap: word-wrap;
+    }
+}
+
+/// One's own command: its name and steps can be changed.
+component Own inherits VerticalLayout {
+    spacing: 12px;
+    Field {
+        property <bool> done;
+        value: App.command-name;
+        label: App.t.rename;
+        init => {
+            if (App.command-renaming) {
+                self.take-focus();
+            }
+        }
+        accepted => {
+            self.done = true;
+            App.rename-command(self.text);
+        }
+        left => {
+            if (!self.done) {
+                App.rename-command(self.text);
+            }
+            self.done = false;
+        }
+    }
+    Quiet {
+        text: App.t.command-steps;
+        font-size: Theme.small;
+    }
+    Scroll {
+        vertical-stretch: 1;
+        VerticalLayout {
+            padding-right: 12px;
+            spacing: 12px;
+            alignment: start;
+            FormView {
+                narrow: true;
+                form: Form.commands;
+                groups: App.form;
+            }
+            HorizontalLayout {
+                alignment: start;
+                Choice {
+                    text: App.t.add-command;
+                    open(x, y, h) => { App.open-menu("commands", -1, x, y, h); }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        alignment: space-between;
+        Quiet {
+            text: App.t.command-hint;
+            font-size: Theme.small;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+        }
+        Button {
+            text: App.t.delete-command;
+            danger: true;
+            clicked => { App.delete-command(); }
+        }
+    }
+}
+
+component Detail inherits Card {
+    if !App.command-mine: About {
+        x: 18px;
+        y: 18px;
+        width: parent.width - 36px;
+        height: parent.height - 36px;
+    }
+    if App.command-mine: Own {
+        x: 18px;
+        y: 18px;
+        width: parent.width - 36px;
+        height: parent.height - 36px;
+    }
+}
+
+export component CommandsPage inherits Rectangle {
+    HorizontalLayout {
+        padding: 4px;
+        padding-left: 8px;
+        padding-right: 18px;
+        padding-bottom: 18px;
+        spacing: 12px;
+        Tiles {
+            width: (root.width - 38px) * 0.62;
+        }
+        Detail { }
+    }
+}

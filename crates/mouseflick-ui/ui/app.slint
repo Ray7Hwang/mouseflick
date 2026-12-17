@@ -6,9 +6,10 @@ import { Theme } from "theme.slint";
 import { OverviewPage } from "overview.slint";
 import { ActionsPage } from "actions.slint";
 import { LibraryPage } from "library.slint";
+import { CommandsPage } from "commands.slint";
 import { AboutPage } from "about.slint";
 import { FormView } from "form.slint";
-import { Button, GestureView, IconButton, Icons, Label, Press, Quiet, Scroll } from "widgets.slint";
+import { Button, GestureView, IconButton, Icons, Label, Press, Quiet, Scroll, Segments } from "widgets.slint";
 
 export * from "types.slint";
 export { App, Form, Pad, Page, Side, Theme }
@@ -16,7 +17,9 @@ export { App, Form, Pad, Page, Side, Theme }
 component NavItem inherits Press {
     in property <string> text;
     in property <Page> page;
-    property <bool> here: App.page == root.page;
+    /// Also lit on this page.
+    in property <Page> also: root.page;
+    property <bool> here: App.page == root.page || App.page == root.also;
     label: root.text;
     accessible-role: tab;
     accessible-item-selected: root.here;
@@ -44,27 +47,34 @@ component Navigation inherits VerticalLayout {
     NavItem { text: App.t.overview; page: Page.overview; }
     NavItem { text: App.t.actions; page: Page.actions; }
     NavItem { text: App.t.library; page: Page.library; }
-    NavItem { text: App.t.preferences; page: Page.preferences; }
-    NavItem { text: App.t.about; page: Page.about; }
+    NavItem { text: App.t.commands; page: Page.commands; }
     Rectangle { vertical-stretch: 1; }
+    // Settings, with undo and redo beside it.
     HorizontalLayout {
-        padding-left: 12px;
         spacing: 2px;
-        Quiet {
-            text: App.state;
+        NavItem {
             horizontal-stretch: 1;
+            text: App.t.settings;
+            page: Page.preferences;
+            also: Page.about;
         }
-        IconButton {
-            icon: Icons.undo;
-            label: App.t.undo;
-            enabled: App.can-undo;
-            clicked => { App.undo(); }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: Icons.undo;
+                label: App.t.undo;
+                enabled: App.can-undo;
+                clicked => { App.undo(); }
+            }
         }
-        IconButton {
-            icon: Icons.redo;
-            label: App.t.redo;
-            enabled: App.can-redo;
-            clicked => { App.redo(); }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: Icons.redo;
+                label: App.t.redo;
+                enabled: App.can-redo;
+                clicked => { App.redo(); }
+            }
         }
     }
 }
@@ -281,6 +291,26 @@ component Toast inherits Rectangle {
     }
 }
 
+/// The title of the settings, with preferences and about side by side.
+component SettingsHead inherits HorizontalLayout {
+    spacing: 12px;
+    Label {
+        text: App.t.settings;
+        font-size: Theme.title;
+        font-weight: 600;
+        horizontal-stretch: 1;
+    }
+    VerticalLayout {
+        alignment: center;
+        Segments {
+            label: App.t.settings;
+            options: [App.t.preferences, App.t.about];
+            pick: App.page == Page.about ? 1 : 0;
+            picked(i) => { App.go(i == 1 ? Page.about : Page.preferences); }
+        }
+    }
+}
+
 component PreferencesPage inherits Scroll {
     VerticalLayout {
         padding-top: 8px;
@@ -288,11 +318,7 @@ component PreferencesPage inherits Scroll {
         padding-right: 28px;
         padding-bottom: 24px;
         spacing: 14px;
-        Label {
-            text: App.t.preferences;
-            font-size: Theme.title;
-            font-weight: 600;
-        }
+        SettingsHead { }
         FormView {
             form: Form.preferences;
             groups: App.settings;
@@ -304,7 +330,14 @@ export component SettingsWindow inherits Window {
     in property <string> font;
     in property <length> wanted-width: 980px;
     in property <length> wanted-height: 600px;
-    property <bool> is-dark: Palette.color-scheme == ColorScheme.dark;
+    /// 0 as Windows is set, 1 light, 2 dark.
+    in property <int> appearance;
+    // Forced on the palette too, for the widgets of Slint's own (About).
+    // Back to `unknown` it follows Windows again, and reads as `unknown`:
+    // then the palette's own colours tell.
+    property <bool> is-dark: root.appearance == 0
+        ? Palette.color-scheme == ColorScheme.dark || (Palette.color-scheme == ColorScheme.unknown && Palette.foreground == #ffffff)
+        : root.appearance == 2;
     callback dark-changed(dark: bool);
     public function rest-focus() { keys.focus(); }
     title: App.t.window;
@@ -319,6 +352,10 @@ export component SettingsWindow inherits Window {
         Theme.dark = root.is-dark;
         root.dark-changed(root.is-dark);
         keys.focus();
+    }
+    changed appearance => {
+        Palette.color-scheme = root.appearance == 1 ? ColorScheme.light
+            : root.appearance == 2 ? ColorScheme.dark : ColorScheme.unknown;
     }
     changed is-dark => {
         Theme.dark = root.is-dark;
@@ -336,8 +373,15 @@ export component SettingsWindow inherits Window {
                 if App.page == Page.overview: OverviewPage { width: 100%; height: 100%; }
                 if App.page == Page.actions: ActionsPage { width: 100%; height: 100%; }
                 if App.page == Page.library: LibraryPage { width: 100%; height: 100%; }
+                if App.page == Page.commands: CommandsPage { width: 100%; height: 100%; }
                 if App.page == Page.preferences: PreferencesPage { width: 100%; height: 100%; }
-                if App.page == Page.about: AboutPage { width: 100%; height: 100%; }
+                if App.page == Page.about: VerticalLayout {
+                    padding-top: 8px;
+                    padding-left: 28px;
+                    padding-right: 28px;
+                    SettingsHead { }
+                    AboutPage { vertical-stretch: 1; }
+                }
             }
         }
     }

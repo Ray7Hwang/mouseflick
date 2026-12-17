@@ -70,6 +70,17 @@ pub enum Strictness {
     Relaxed,
 }
 
+/// Light or dark colours for the settings window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Appearance {
+    /// As Windows is set.
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Preferences {
@@ -100,6 +111,11 @@ pub struct Preferences {
     pub remember_pointer_speed: bool,
     /// Append every drawn gesture to `strokes.log` (see [`crate::strokes`]).
     pub log_strokes: bool,
+    /// Windows given a share of the screen go against the nearer side;
+    /// otherwise they are centred on the pointer (see [`crate::tile`]).
+    pub tile_to_edge: bool,
+    /// Light or dark colours for the settings window.
+    pub appearance: Appearance,
     /// The interface language; `None` follows Windows.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<Language>,
@@ -122,6 +138,8 @@ impl Default for Preferences {
             exclusive: false,
             remember_pointer_speed: true,
             log_strokes: false,
+            tile_to_edge: false,
+            appearance: Appearance::System,
             language: None,
         }
     }
@@ -311,6 +329,10 @@ pub struct Config {
     pub mice: Vec<MouseName>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub gestures: Vec<GestureDef>,
+    /// Commands of the user's own, kept to give gestures later. Only their
+    /// names and commands count: no gesture runs them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub library: Vec<Action>,
 }
 
 impl Default for Config {
@@ -322,6 +344,7 @@ impl Default for Config {
             apps: Vec::new(),
             mice: Vec::new(),
             gestures: Vec::new(),
+            library: Vec::new(),
         }
     }
 }
@@ -390,7 +413,7 @@ impl Config {
     pub fn starter(language: Language) -> Config {
         let keys = |keys: &str| Command::Keys { keys: keys.into() };
         let window = |op: WindowOp| Command::Window { op };
-        let entries: [([&str; 3], &str, Command); 18] = [
+        let entries: [([&str; 3], &str, Command); 19] = [
             (["Copy", "複製", "复制"], "Up", keys("Ctrl+C")),
             (["Paste", "貼上", "粘贴"], "Down", keys("Ctrl+V")),
             (["Back", "上一頁", "后退"], "Left", keys("Alt+Left")),
@@ -411,6 +434,11 @@ impl Config {
                 ["Half of the screen", "1/2 視窗", "1/2 窗口"],
                 "\\ Down - \\ Up",
                 window(WindowOp::Tile { part: Part::Half }),
+            ),
+            (
+                ["Three quarters of the screen", "3/4 視窗", "3/4 窗口"],
+                "\\ Up - \\ Down",
+                window(WindowOp::Tile { part: Part::ThreeQuarters }),
             ),
             (["Show the desktop", "顯示桌面", "显示桌面"], "/ Down - / Up", keys("Win+D")),
             (["Close the window", "關閉視窗", "关闭窗口"], "C", keys("Alt+F4")),
