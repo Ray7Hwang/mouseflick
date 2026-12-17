@@ -1,13 +1,20 @@
-<!-- MouseFlick program and tray icon: a pointer at the end of a gesture trail.
-     Drawn on a grid of 32×32; mouseflick.ico holds it in every size. -->
+<!-- MouseFlick program and tray icon: on a graphite tile, a pointer at the
+     end of a neon gesture trail. Drawn by make_icons.py, which also builds
+     mouseflick.ico. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
   <defs>
-    <linearGradient id="trail" gradientUnits="userSpaceOnUse" x1="3.5" y1="27.5" x2="11.5" y2="8">
-      <stop offset="0" stop-color="#2b7fff" stop-opacity="0.25"/>
-      <stop offset="1" stop-color="#2b7fff"/>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3038"/>
+      <stop offset="1" stop-color="#0f1216"/>
     </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="1.125"/>
+    </filter>
   </defs>
-  <path d="M3.5 27.5 C4.5 19 6.5 12.5 11.5 8" stroke="url(#trail)" stroke-width="3.2" stroke-linecap="round"/>
-  <path d="M15 7 L15 26.55 L19.68 21.88 L22.4 27.32 L25.29 25.87 L23.5 22.3 L30.3 22.3 Z"
-        fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="1.25" y="1.25" width="29.5" height="29.5" rx="7" fill="url(#tile)"/>
+  <rect x="1.5" y="1.5" width="29.0" height="29.0" rx="6.75" stroke="#fff" stroke-opacity="0.12" stroke-width="0.5"/>
+  <path d="M6 25.5 C7 18.75 9.5 13.5 14.75 9.75" stroke="#4c97ff" stroke-width="3.75" stroke-linecap="round" filter="url(#glow)"/>
+  <path d="M6 25.5 C7 18.75 9.5 13.5 14.75 9.75" stroke="#4c97ff" stroke-width="2" stroke-linecap="round"/>
+  <path d="M6 25.5 C7 18.75 9.5 13.5 14.75 9.75" stroke="#cfe2ff" stroke-opacity="0.8" stroke-width="0.625" stroke-linecap="round"/>
+  <path d="M16.00 8.50 L16.00 24.14 L19.74 20.40 L21.92 24.76 L24.23 23.60 L22.80 20.74 L28.24 20.74 Z" fill="#fff" stroke="#000" stroke-width="1.125" stroke-linejoin="round"/>
 </svg>
