@@ -1,8 +1,10 @@
 //! Windows as a share of the screen, whatever its size and scaling.
 //!
 //! On a landscape screen the window gets a share of the width at full
-//! height, from the left. A portrait screen is the same with width and height
-//! swapped: a share of the height at full width, from the top. With
+//! height. Its left side stays where it is, unless the new width would take
+//! it past the right of the screen: then it moves back just enough. A
+//! portrait screen is the same with width and height swapped: a share of the
+//! height at full width, the top staying where it is. With
 //! [`Preferences::tile_to_edge`] the window goes against the side it is
 //! nearer to instead: left or right, top or bottom.
 //!
@@ -56,10 +58,14 @@ pub fn place(window: Rect, work: Rect, part: Part, to_edge: bool) -> Rect {
         return swapped(place(swapped(window), swapped(work), part, to_edge));
     }
     let size = part.of(work.width());
-    // Twice the distance between the centres, to stay in whole pixels. A
-    // window in the middle goes left.
-    let right = to_edge && window.left + window.right > work.left + work.right;
-    let left = if right { work.right - size } else { work.left };
+    let left = if to_edge {
+        // Twice the distance between the centres, to stay in whole pixels. A
+        // window in the middle goes left.
+        if window.left + window.right > work.left + work.right { work.right - size } else { work.left }
+    } else {
+        // Where it is, but all of it on the screen.
+        window.left.clamp(work.left, work.right - size)
+    };
     Rect::sized(left, work.top, size, work.height())
 }
 
@@ -115,16 +121,31 @@ mod tests {
     }
 
     #[test]
-    fn without_the_edge_windows_start_at_the_left_or_the_top() {
-        // Wherever the window was, and whatever its size.
-        for window in [Rect::sized(300, 200, 500, 900), Rect::sized(3000, 1500, 800, 3000)] {
-            let work = Rect::new(0, 0, 2560, 1560);
-            assert_eq!(place(window, work, Part::Third, false), Rect::new(0, 0, 853, 1560));
-            assert_eq!(place(window, work, Part::ThreeQuarters, false), Rect::new(0, 0, 1920, 1560));
-            let portrait = Rect::new(-1600, -1612, 0, 908);
-            assert_eq!(place(window, portrait, Part::Third, false), Rect::new(-1600, -1612, 0, -772));
-            assert_eq!(place(window, portrait, Part::ThreeQuarters, false), Rect::new(-1600, -1612, 0, 278));
-        }
+    fn without_the_edge_windows_keep_their_left_side() {
+        let work = Rect::new(0, 0, 2560, 1560);
+        let window = Rect::sized(300, 200, 500, 900);
+        assert_eq!(place(window, work, Part::Third, false), Rect::new(300, 0, 1153, 1560));
+        assert_eq!(place(window, work, Part::Half, false), Rect::new(300, 0, 1580, 1560));
+        // Too wide to stay there: back just enough to be all on the screen.
+        assert_eq!(place(window, work, Part::ThreeQuarters, false), Rect::new(300, 0, 2220, 1560));
+        let late = Rect::sized(900, 200, 500, 900);
+        assert_eq!(place(late, work, Part::ThreeQuarters, false), Rect::new(640, 0, 2560, 1560));
+        let far_right = Rect::sized(2400, 200, 500, 900);
+        assert_eq!(place(far_right, work, Part::Third, false), Rect::new(1707, 0, 2560, 1560));
+        let off_left = Rect::sized(-200, 200, 500, 900);
+        assert_eq!(place(off_left, work, Part::Third, false), Rect::new(0, 0, 853, 1560));
+        // Maximized windows start at the left.
+        assert_eq!(place(work, work, Part::Half, false), Rect::new(0, 0, 1280, 1560));
+    }
+
+    #[test]
+    fn without_the_edge_portrait_windows_keep_their_top() {
+        let portrait = Rect::new(-1600, -1612, 0, 908);
+        let window = Rect::sized(-1500, -1000, 900, 500);
+        assert_eq!(place(window, portrait, Part::Third, false), Rect::new(-1600, -1000, 0, -160));
+        assert_eq!(place(window, portrait, Part::ThreeQuarters, false), Rect::new(-1600, -1000, 0, 890));
+        let low = Rect::sized(-1500, 0, 900, 500);
+        assert_eq!(place(low, portrait, Part::ThreeQuarters, false), Rect::new(-1600, -982, 0, 908));
     }
 
     #[test]

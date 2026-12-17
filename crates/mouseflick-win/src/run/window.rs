@@ -84,8 +84,8 @@ pub(super) fn answers(hwnd: HWND) -> bool {
     sent.0 != 0
 }
 
-/// Give the window `part` of its screen: from the left or the top, or against
-/// the side it is nearer to.
+/// Give the window `part` of its screen: from where its left side or top is,
+/// or against the side it is nearer to.
 fn tile(hwnd: HWND, part: Part, to_edge: bool) -> Result<(), String> {
     let work = Monitor::showing(hwnd)?.work;
     // Maximized, it is in the middle: the same as filling the work area.
@@ -110,11 +110,21 @@ fn tile(hwnd: HWND, part: Part, to_edge: bool) -> Result<(), String> {
     if kept == bounds.frame { Ok(()) } else { set_rect(hwnd, bounds.window_for(kept)) }
 }
 
-/// `frame` moved to the side of `work` that `goal` is against.
+/// `frame` moved to the side of `work` that `goal` is against, or where
+/// `goal` starts, but all on the screen if it fits.
 fn against_side(goal: Rect, frame: Rect, work: Rect) -> Rect {
-    let left = if goal.left > work.left { goal.right - frame.width() } else { goal.left };
-    let top = if goal.top > work.top { goal.bottom - frame.height() } else { goal.top };
-    Rect::sized(left, top, frame.width(), frame.height())
+    let (width, height) = (frame.width(), frame.height());
+    let left = if goal.left > work.left && goal.right == work.right {
+        goal.right - width
+    } else {
+        goal.left.min(work.right - width).max(work.left)
+    };
+    let top = if goal.top > work.top && goal.bottom == work.bottom {
+        goal.bottom - height
+    } else {
+        goal.top.min(work.bottom - height).max(work.top)
+    };
+    Rect::sized(left, top, width, height)
 }
 
 /// The window commands act on.
@@ -283,6 +293,11 @@ mod tests {
             against_side(bottom, Rect::new(0, 2000, 1000, 3100), portrait),
             Rect::new(0, 1900, 1000, 3000)
         );
+        // From the middle: it stays there, or comes back on the screen.
+        let middle = Rect::new(500, 0, 1500, 1000);
+        assert_eq!(against_side(middle, Rect::new(500, 0, 1700, 1000), work), Rect::new(500, 0, 1700, 1000));
+        let late = Rect::new(1900, 0, 2900, 1000);
+        assert_eq!(against_side(late, Rect::new(1900, 0, 3100, 1000), work), Rect::new(1800, 0, 3000, 1000));
     }
 
     #[test]
