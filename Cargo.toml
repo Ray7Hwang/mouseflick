@@ -25,7 +25,7 @@ mouseflick-win = { path = "crates/mouseflick-win" }
 mouseflick-ui = { path = "crates/mouseflick-ui" }
 serde = { version = "1.0.229", features = ["derive"] }
 toml = "1.2.1"
-windows = "0.62.2"
+windows = "0.101.0"
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
