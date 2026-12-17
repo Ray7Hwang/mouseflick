@@ -91,6 +91,8 @@ pub enum Update {
     Unasked,
     Asking,
     Newest,
+    /// Nothing has been published yet.
+    Unpublished,
     Found(String),
     Failed(String),
 }
@@ -1526,8 +1528,9 @@ impl Ui {
                 with(|ui| {
                     let own = Version::parse(env!("CARGO_PKG_VERSION"));
                     ui.update = match answer {
-                        Ok(version) if Version::parse(&version) > own => Update::Found(version),
-                        Ok(_) => Update::Newest,
+                        Ok(Some(version)) if Version::parse(&version) > own => Update::Found(version),
+                        Ok(Some(_)) => Update::Newest,
+                        Ok(None) => Update::Unpublished,
                         Err(e) => Update::Failed(e),
                     };
                 });

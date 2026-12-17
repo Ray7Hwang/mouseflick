@@ -93,7 +93,7 @@ labels! {
     pick_gesture_title: "Pick a gesture", "選一個手勢", "选一个手势";
     pick_command_title: "What should it do?", "要做什麼？", "要做什么？";
     draw_new: "Draw one", "自己畫一個", "自己画一个";
-    record_keys: "Record keys", "錄製快捷鍵", "录制快捷键";
+    record_keys: "Record keys", "錄製快速鍵", "录制快捷键";
     custom: "Custom…", "自訂…", "自定义…";
     close: "Close", "關閉", "关闭";
     search_commands: "Search commands", "搜尋指令", "搜索指令";
@@ -145,7 +145,7 @@ words! {
     built_in: "Built-in touchpad", "內建觸控板", "自带的触控板";
     mouse_n: "Mouse {}", "滑鼠 {}", "鼠标 {}";
     try_none: "{}: no action uses it", "{}：沒有動作使用這個手勢", "{}：没有动作用这个手势";
-    try_click: "Too short: a click", "太短了，算一次點擊", "太短了，算一次点击";
+    try_click: "Too short: a click", "太短了，算按一下", "太短了，算一次点击";
     try_match: "{} → {}", "{} → {}", "{} → {}";
 
     // Buttons.
@@ -281,7 +281,7 @@ words! {
     w_primary: "To the main monitor", "移到主螢幕", "移到主显示器";
     w_span: "Across all monitors", "跨越所有螢幕", "铺满所有显示器";
 
-    m_click: "Click", "點擊", "点击";
+    m_click: "Click", "按一下", "点击";
     m_move: "Move the pointer", "移動指標", "移动指针";
     click_single: "Click", "按一下", "单击";
     click_double: "Double-click", "按兩下", "双击";
@@ -513,6 +513,7 @@ words! {
     update_hint: "Goes online only when you press it", "只有按了才會連線", "只有点了才联网";
     update_asking: "Asking GitHub…", "正在詢問 GitHub…", "正在问 GitHub…";
     update_none: "This is the newest version", "已經是最新版本", "已经是最新版";
+    update_unpublished: "No version has been published yet", "目前還沒有發布任何版本", "还没有发布过版本";
     update_new: "Version {} is out", "有新版本 {}", "有新版本 {}";
     update_failed: "Could not check: {}", "無法檢查：{}", "没查到：{}";
 }

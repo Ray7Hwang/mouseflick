@@ -1,4 +1,5 @@
 /target
+/dist
 **/*.rs.bk
 # Local settings and logs never belong in the repository.
 /config

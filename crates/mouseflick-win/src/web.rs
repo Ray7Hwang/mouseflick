@@ -33,18 +33,16 @@ impl Drop for Handle {
     }
 }
 
-/// The newest published version, e.g. `1.2.0`. Asks for the headers of the
-/// "latest release" page, which point at the release by its name; nothing
-/// about this computer is sent.
-pub fn latest_version() -> std::result::Result<String, String> {
+/// The newest published version, e.g. `1.2.0`, or none while nothing has
+/// been published. Asks for the headers of the "latest release" page, which
+/// point at the release by its name; nothing about this computer is sent.
+pub fn latest_version() -> std::result::Result<Option<String>, String> {
     let address = match latest_release_address() {
         // GitHub answered, but with nowhere to go.
         Err(e) if e.code() == WIN32_ERROR(ERROR_WINHTTP_HEADER_NOT_FOUND).to_hresult() => String::new(),
         answer => answer.map_err(|e| message(&e))?,
     };
-    release::version_in(&address)
-        .map(str::to_string)
-        .ok_or_else(|| "no version has been published yet".into())
+    Ok(release::version_in(&address).map(str::to_string))
 }
 
 /// What went wrong, in the user's language. The errors of WinHTTP are only

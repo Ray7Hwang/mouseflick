@@ -681,6 +681,7 @@ impl Ui {
             Update::Unasked => w.update_hint.into(),
             Update::Asking => w.update_asking.into(),
             Update::Newest => w.update_none.into(),
+            Update::Unpublished => w.update_unpublished.into(),
             Update::Found(version) => fill(w.update_new, &[version]),
             Update::Failed(why) => fill(w.update_failed, &[why]),
         };
