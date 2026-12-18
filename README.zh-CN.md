@@ -4,7 +4,8 @@
 
 # MouseFlick
 
-**轻巧、稳定的 Windows 鼠标手势。**
+**轻巧、稳定的 Windows 鼠标手势。**<br>
+为 Windows 10、11 准备的 StrokeIt 替代品，StrokeIt 的鼠标手势原样就能用。
 
 [![CI](https://github.com/Ray7Hwang/mouseflick/actions/workflows/ci.yml/badge.svg)](https://github.com/Ray7Hwang/mouseflick/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Ray7Hwang/mouseflick)](https://github.com/Ray7Hwang/mouseflick/releases/latest)
@@ -36,6 +37,29 @@
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
   <img src="docs/images/overview-light.png" alt="概览：状态、手势次数、指针速度、最常用的手势，还有试画的地方" width="735">
 </picture>
+
+## 致 StrokeIt 老用户：一封感谢信，一个新家
+
+在浏览器还没有自带鼠标手势的年代，Windows 上就有了 **StrokeIt**。几百 KB 的小程序，
+按住右键画一笔，窗口就关了、网页就后退了、文字就复制好了。很多人每天画的 StrokeIt
+鼠标手势，早就成了手上的习惯，画的时候连想都不用想。
+
+StrokeIt 的最后一个版本是 0.9.7，面向 Windows 95 到 Windows 7，此后再也没有更新。
+MouseFlick 是我们写给它的一封感谢信：同样的想法，同样的轻巧，用 Rust 为今天的
+Windows 重新写了一遍，开源，而且一直在维护。**你在 StrokeIt 里攒下的一切都能带过来：**
+
+- **一步导入。** “设置 → 配置文件 → 导入”，读得懂 StrokeIt 的 `.sxp` 导出文件、
+  `.cfg` 动作文件和手势库 `STROKES.BIN`。
+- **同样的名字。** 手势名称和 StrokeIt 一样（`Up`、`Down-Right`、`/ Up`、`C Reversed`、
+  `WHEEL_UP`），导入的动作不用改。
+- **同样的识别。** `STROKES.BIN` 里的手势，包括你自己训练过的，都按 StrokeIt 原本的
+  3×3 网格编码来认。
+- **同样的指令。** `[CTRL_DOWN]c[CTRL_UP]` 这样的按键序列、带 `*` 和 `?` 的窗口规则、
+  自带的插件（keys、exec、win、multimon、msg、OSD、utilities）都有对应的指令。
+  没有对应的（比如 Lua 脚本）导入时会列出来，不会悄悄丢掉。
+- **人人免费。** MIT 许可证，家里、公司都能用。
+
+[从 StrokeIt 换到 MouseFlick](docs/STROKEIT.zh-CN.md) 有一步一步的做法和常见问题。
 
 ## 开始使用
 
@@ -79,7 +103,8 @@
 - **手势**：八个方向和它们的组合、字母、自己画的形状、滚轮和其他鼠标按键。
 - **程序**：只在某个程序里有效的动作，以及不使用手势的程序。
 - **指针速度**：记住每一只鼠标的速度，换鼠标时自动应用。
-- **以前用 StrokeIt？** 可以导入 `.sxp`、`.cfg` 文件和 `STROKES.BIN`。
+- **以前用 StrokeIt？** 可以导入 `.sxp`、`.cfg` 文件和 `STROKES.BIN`，
+  详见[从 StrokeIt 换到 MouseFlick](docs/STROKEIT.zh-CN.md)。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/actions-dark.png">
@@ -105,4 +130,5 @@ cargo build --release    # target/release/MouseFlick.exe
 [MIT](LICENSE)。界面使用 Slint，依照其
 [Royalty-free License 2.0](https://github.com/slint-ui/slint/blob/master/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md) 授权。
 
-MouseFlick 与 StrokeIt 没有关系。
+MouseFlick 是独立项目，与 StrokeIt 及其作者没有关联，也没有得到他们的认可。
+这里提到 StrokeIt，只是为了说明 MouseFlick 和它兼容。

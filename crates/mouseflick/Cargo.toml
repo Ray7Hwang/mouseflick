@@ -1,6 +1,7 @@
 [package]
 name = "mouseflick"
-description = "Mouse gestures for Windows: draw with the mouse button held, and it happens"
+description = "Mouse gestures for Windows: draw with the mouse button held, and it happens. Reads StrokeIt's gestures and settings"
+keywords = ["mouse-gestures", "strokeit", "windows", "gestures", "productivity"]
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

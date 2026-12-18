@@ -4,7 +4,8 @@
 
 # MouseFlick
 
-**Mouse gestures for Windows, small and steady.**
+**Mouse gestures for Windows, small and steady.**<br>
+A StrokeIt alternative for Windows 10 and 11 that reads your StrokeIt gestures as they are.
 
 [![CI](https://github.com/Ray7Hwang/mouseflick/actions/workflows/ci.yml/badge.svg)](https://github.com/Ray7Hwang/mouseflick/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Ray7Hwang/mouseflick)](https://github.com/Ray7Hwang/mouseflick/releases/latest)
@@ -38,6 +39,33 @@ never leaves the mouse.
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
   <img src="docs/images/overview-light.png" alt="The overview: state, number of gestures, pointer speed, the gestures used most and a place to try one" width="735">
 </picture>
+
+## For StrokeIt users: a thank-you, and a new home
+
+Before browsers had mouse gestures of their own, Windows had **StrokeIt**. A
+program of a few hundred kilobytes, a stroke of the right button, and the window
+closed, the page went back, the text was copied. Many of us still draw the same
+StrokeIt mouse gestures every day without thinking about them.
+
+StrokeIt's last version, 0.9.7, was made for Windows 95 through Windows 7, and it
+has not been updated since. MouseFlick is our thank-you to it: the same idea and
+the same light touch, written again in Rust for today's Windows, open source and
+still being worked on. **Your StrokeIt setup comes with you:**
+
+- **Import in one step.** *Settings → Settings file → Import* reads StrokeIt's
+  `.sxp` exports, `.cfg` action files and its gesture library `STROKES.BIN`.
+- **The same names.** Gestures are named as in StrokeIt (`Up`, `Down-Right`,
+  `/ Up`, `C Reversed`, `WHEEL_UP`), so imported actions work unchanged.
+- **The same recognition.** Shapes from `STROKES.BIN`, including those you
+  trained yourself, are matched by StrokeIt's own 3×3 grid codes.
+- **The same commands.** Key sequences such as `[CTRL_DOWN]c[CTRL_UP]`, window
+  rules with `*` and `?`, and the built-in plugins (keys, exec, win, multimon,
+  msg, OSD, utilities) all have their equivalents. What has none, such as Lua
+  scripts, is listed when you import, never dropped without a word.
+- **Free for everyone**, at home and at work, under the MIT license.
+
+[Switching from StrokeIt](docs/STROKEIT.md) walks through it step by step and
+answers the usual questions.
 
 ## Getting started
 
@@ -91,7 +119,8 @@ settings are open.
   own, the wheel and the other mouse buttons.
 - **Programs**: actions for one program only, and programs that are left alone.
 - **Pointer speed**: remembered for every mouse, and set when you change mice.
-- **Coming from StrokeIt?** Import your `.sxp` or `.cfg` file and `STROKES.BIN`.
+- **Coming from StrokeIt?** Import your `.sxp` or `.cfg` file and `STROKES.BIN`;
+  see [Switching from StrokeIt](docs/STROKEIT.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/actions-dark.png">
@@ -117,4 +146,5 @@ to report a security problem.
 [MIT](LICENSE). The interface uses Slint under its
 [Royalty-free License 2.0](https://github.com/slint-ui/slint/blob/master/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md).
 
-MouseFlick is not affiliated with StrokeIt.
+MouseFlick is an independent project, not affiliated with or endorsed by StrokeIt
+or its authors. StrokeIt is named only to say what MouseFlick works with.
