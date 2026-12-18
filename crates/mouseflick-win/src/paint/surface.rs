@@ -15,9 +15,9 @@ use windows::Win32::Graphics::Gdi::{
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, HWND_TOPMOST, RegisterClassW, SW_HIDE, SWP_NOACTIVATE,
-    SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SetWindowPos, ShowWindow, ULW_ALPHA, UPDATELAYEREDWINDOWINFO,
-    UpdateLayeredWindowIndirect, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
-    WS_EX_TRANSPARENT, WS_POPUP,
+    SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SetWindowDisplayAffinity, SetWindowPos, ShowWindow, ULW_ALPHA,
+    UPDATELAYEREDWINDOWINFO, UpdateLayeredWindowIndirect, WDA_EXCLUDEFROMCAPTURE, WDA_NONE, WNDCLASSW,
+    WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 use windows::core::{Result, w};
 
@@ -103,6 +103,8 @@ pub struct Layer {
     /// Where it is on the screen; empty while hidden.
     area: Rect,
     bitmap: Option<Bitmap>,
+    /// See [`Layer::keep_out_of_pictures`].
+    out_of_pictures: bool,
 }
 
 impl Layer {
@@ -133,7 +135,7 @@ impl Layer {
                 None,
             )?
         };
-        Ok(Layer { hwnd, area: Rect::default(), bitmap: None })
+        Ok(Layer { hwnd, area: Rect::default(), bitmap: None, out_of_pictures: false })
     }
 
     pub fn area(&self) -> Rect {
@@ -201,6 +203,19 @@ impl Layer {
         // SAFETY: everything `info` points at outlives the call, and the
         // context holds a premultiplied bitmap of that size.
         let _ = unsafe { UpdateLayeredWindowIndirect(self.hwnd, &info) };
+    }
+
+    /// Keep the window out of screenshots and recordings, or let it in.
+    /// Needs Windows 10 2004 or later.
+    pub fn keep_out_of_pictures(&mut self, out: bool) -> Result<()> {
+        if self.out_of_pictures == out {
+            return Ok(());
+        }
+        let affinity = if out { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE };
+        // SAFETY: our own window.
+        unsafe { SetWindowDisplayAffinity(self.hwnd, affinity) }?;
+        self.out_of_pictures = out;
+        Ok(())
     }
 
     /// Hide the window and free its pixels.

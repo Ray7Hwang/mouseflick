@@ -103,6 +103,11 @@ impl Trail {
         }
     }
 
+    /// See [`Layer::keep_out_of_pictures`].
+    pub fn keep_out_of_pictures(&mut self, out: bool) -> Result<()> {
+        self.layer.keep_out_of_pictures(out)
+    }
+
     pub fn fade(&self, opacity: u8) {
         self.layer.update(None, opacity);
     }

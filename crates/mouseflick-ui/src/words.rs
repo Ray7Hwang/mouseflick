@@ -441,6 +441,9 @@ words! {
     s_trail_color: "Trail colour", "軌跡顏色", "轨迹颜色";
     s_trail_width: "Trail width", "軌跡粗細", "轨迹粗细";
     s_name: "Show the action's name", "顯示動作名稱", "显示动作名";
+    s_unseen: "Keep the trail and name out of screenshots", "截圖時不拍進軌跡和動作名稱", "截图时不截进轨迹和动作名";
+    s_unseen_hint: "Screen recordings leave them out too. Turn off to record a demo", "錄影也錄不到；要錄示範影片時關掉",
+        "录屏也录不到；要录演示视频时关掉";
     s_learn: "Offer to teach unknown gestures", "畫出不認得的手勢時，詢問要不要學習", "画出不认得的手势时，问我要不要学习";
     s_windows: "Windows", "視窗", "窗口";
     s_tile_edge: "Put 1/3, 1/2, 2/3 and 3/4 windows against the nearer side", "1/3、1/2、2/3、3/4 視窗自動靠邊",

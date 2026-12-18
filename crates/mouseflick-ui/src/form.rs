@@ -712,7 +712,11 @@ pub fn preferences<'a>(config: &'a mut Config, around: &Around, w: &'static Word
         screen.push(Line::new(w.s_trail_color, Value::Color(&mut p.trail_color, w.p_color)));
         screen.push(Line::new(w.s_trail_width, number(&mut p.trail_width, 1..=64, w.px, w)));
     }
+    let with_name = p.show_action_name;
     screen.push(Line::new(w.s_name, switch(&mut p.show_action_name)));
+    if with_trail || with_name {
+        screen.push(Line::new(w.s_unseen, switch(&mut p.hide_from_capture)).hint(w.s_unseen_hint));
+    }
     screen.push(Line::new(w.s_learn, switch(&mut p.learn_prompt)));
 
     let remember = p.remember_pointer_speed;

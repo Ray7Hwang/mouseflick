@@ -33,11 +33,14 @@ const FADE: Duration = Duration::from_millis(200);
 /// How long an action's name stays before it does.
 const NAME: Duration = Duration::from_millis(700);
 
+/// `unseen` below keeps the trail or a name out of screenshots and screen
+/// recordings. A gesture may take a screenshot while they are still on the
+/// screen; kept out, they need not hurry away.
 enum Job {
-    Begin(Point, Rgb, u32),
+    Begin(Point, Rgb, u32, bool),
     Point(Point),
     End,
-    Name(String, i32, i32),
+    Name(String, i32, i32, bool),
     Text(Osd),
 }
 
@@ -91,8 +94,8 @@ fn add(job: Job) {
 }
 
 /// Start a trail at a point. `width` is in pixels at 100 % scaling.
-pub fn begin_trail(at: Point, color: Rgb, width: u32) {
-    add(Job::Begin(at, color, width));
+pub fn begin_trail(at: Point, color: Rgb, width: u32, unseen: bool) {
+    add(Job::Begin(at, color, width, unseen));
 }
 
 pub fn extend_trail(to: Point) {
@@ -105,8 +108,8 @@ pub fn end_trail() {
 }
 
 /// Show the name of an action beside a point for a moment.
-pub fn name(name: &str, x: i32, y: i32) {
-    add(Job::Name(name.to_string(), x, y));
+pub fn name(name: &str, x: i32, y: i32, unseen: bool) {
+    add(Job::Name(name.to_string(), x, y, unseen));
 }
 
 /// Show text, in place of any shown.
@@ -151,12 +154,22 @@ fn paint() -> windows::core::Result<()> {
     let mut card = Layer::new()?;
     let (mut trail_fade, mut card_fade) = (Fading::default(), Fading::default());
     let mut jobs = Vec::new();
+    // Before Windows 10 2004 nothing can be kept out of screenshots; said once.
+    let mut told = false;
+    let mut keep_out = |done: windows::core::Result<()>| {
+        if let Err(e) = done
+            && !std::mem::replace(&mut told, true)
+        {
+            journal::note(&format!("the trail and names may show in screenshots: {e}"));
+        }
+    };
     loop {
         std::mem::swap(&mut jobs, &mut *painter.jobs.lock().unwrap_or_else(PoisonError::into_inner));
         let drew = !jobs.is_empty();
         for job in jobs.drain(..) {
             let text = match job {
-                Job::Begin(at, color, width) => {
+                Job::Begin(at, color, width, unseen) => {
+                    keep_out(trail.keep_out_of_pictures(unseen));
                     trail.begin(at, color, width);
                     trail_fade.since = None;
                     None
@@ -170,16 +183,19 @@ fn paint() -> windows::core::Result<()> {
                     trail_fade.since = Some(Instant::now());
                     None
                 }
-                Job::Name(text, x, y) => {
+                Job::Name(text, x, y, unseen) => {
                     let color = Rgb(0xF2, 0xF5, 0xF8);
-                    Some((Osd { text, size: 11, color, ..Osd::default() }, Place::Near(x, y), NAME))
+                    let name = Osd { text, size: 11, color, ..Osd::default() };
+                    Some((name, Place::Near(x, y), NAME, unseen))
                 }
+                // Text a command asked for shows like anything else.
                 Job::Text(osd) => {
                     let stay = Duration::from_millis(osd.duration_ms.into());
-                    Some((osd, Place::Screen, stay))
+                    Some((osd, Place::Screen, stay, false))
                 }
             };
-            if let Some((osd, place, stay)) = text {
+            if let Some((osd, place, stay, unseen)) = text {
+                keep_out(card.keep_out_of_pictures(unseen));
                 match card::show(&mut card, &osd, place) {
                     Ok(()) => card_fade.since = Some(Instant::now() + stay),
                     Err(e) => journal::note(&format!("could not show a text: {e}")),

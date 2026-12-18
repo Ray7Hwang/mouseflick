@@ -189,7 +189,8 @@ impl Gestures<'_> {
         }
         self.watch = PressWatch::default();
         if self.current.shown {
-            paint::begin_trail(at, self.prefs.trail_color, self.prefs.trail_width);
+            let p = &self.prefs;
+            paint::begin_trail(at, p.trail_color, p.trail_width, p.hide_from_capture);
         }
         self.rival.look(self.shared);
     }
@@ -206,7 +207,7 @@ impl Gestures<'_> {
             Outcome::Click => hook::click(self.prefs.trigger_button),
             Outcome::Matched(fired) => {
                 if self.prefs.show_action_name && !fired.commands.is_empty() {
-                    paint::name(&fired.action, event.x, event.y);
+                    paint::name(&fired.action, event.x, event.y, self.prefs.hide_from_capture);
                 }
                 self.fire(fired, event);
             }

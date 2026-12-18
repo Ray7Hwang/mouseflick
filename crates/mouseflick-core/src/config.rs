@@ -101,6 +101,10 @@ pub struct Preferences {
     pub trail_width: u32,
     /// Show the action's name when a gesture is recognized.
     pub show_action_name: bool,
+    /// Keep the trail and the action's name out of screenshots and screen
+    /// recordings: a gesture that takes a screenshot would otherwise be in
+    /// it. Off to show them in a recording.
+    pub hide_from_capture: bool,
     /// Without the tray icon, start the program again to open the settings.
     pub show_tray_icon: bool,
     /// Offer to teach a gesture that was not recognized.
@@ -133,6 +137,7 @@ impl Default for Preferences {
             trail_color: Rgb::ACCENT,
             trail_width: 3,
             show_action_name: true,
+            hide_from_capture: true,
             show_tray_icon: true,
             learn_prompt: false,
             exclusive: false,

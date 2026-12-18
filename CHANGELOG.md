@@ -22,7 +22,9 @@ The first public release.
   full height; on a portrait screen, it keeps its top and takes the full width.
   A setting puts it against the nearer side instead.
 - A smooth trail that follows the pointer, with a soft glow and a fine start,
-  and the action's name beside it.
+  and the action's name beside it. Neither shows in screenshots or screen
+  recordings, so a gesture that takes a screenshot leaves no trace in it; a
+  setting lets them in, to record a demo.
 - A settings window that shows how often you use what, lets you try gestures,
   record keys by pressing them, and undo everything. It opens at a
   golden-ratio size, then at the size you left it, and follows Windows' text
