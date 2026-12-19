@@ -229,7 +229,9 @@ mod tests {
             let there = watch.wait(&signal, Duration::from_millis(ms));
             (there, start.elapsed() >= Duration::from_millis(ms))
         };
-        assert_eq!(waited(20), (true, true));
+        // A folder just made may be looked at by others (a virus scanner on
+        // a build machine), which shows as a change: let that pass first.
+        assert!((0..20).any(|_| waited(50) == (true, true)), "the folder never went quiet");
         std::fs::write(dir.join("a"), "1").unwrap();
         assert_eq!(waited(5000), (true, false));
         // Without its folder it must not say "changed" for ever.
