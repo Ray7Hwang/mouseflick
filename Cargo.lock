@@ -2496,7 +2496,7 @@ dependencies = [
 
 [[package]]
 name = "mouseflick"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "embed-resource",
  "mouseflick-core",
@@ -2506,7 +2506,7 @@ dependencies = [
 
 [[package]]
 name = "mouseflick-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "serde",
  "toml",
@@ -2514,7 +2514,7 @@ dependencies = [
 
 [[package]]
 name = "mouseflick-ui"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "mouseflick-core",
  "mouseflick-win",
@@ -2524,7 +2524,7 @@ dependencies = [
 
 [[package]]
 name = "mouseflick-win"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "mouseflick-core",
  "windows",

@@ -11,21 +11,30 @@ use std::sync::atomic::{AtomicIsize, Ordering};
 
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::System::Power::RegisterSuspendResumeNotification;
+use windows::Win32::System::Power::{
+    POWERBROADCAST_SETTING, RegisterPowerSettingNotification, RegisterSuspendResumeNotification,
+};
 use windows::Win32::System::RemoteDesktop::{NOTIFY_FOR_THIS_SESSION, WTSRegisterSessionNotification};
 use windows::Win32::UI::WindowsAndMessaging::{
     AllowSetForegroundWindow, ChangeWindowMessageFilterEx, CreateWindowExW, DEVICE_NOTIFY_WINDOW_HANDLE,
     DefWindowProcW, DispatchMessageW, FindWindowW, GetMessageW, GetWindowThreadProcessId, KillTimer, MSG,
-    MSGFLT_ALLOW, PBT_APMRESUMEAUTOMATIC, PostMessageW, PostQuitMessage, RegisterClassW,
-    RegisterWindowMessageW, SMTO_ABORTIFHUNG, SPI_SETMOUSESPEED, SendMessageTimeoutW, WINDOW_EX_STYLE,
-    WM_APP, WM_CONTEXTMENU, WM_ENDSESSION, WM_INPUT, WM_INPUT_DEVICE_CHANGE, WM_LBUTTONDBLCLK,
-    WM_POWERBROADCAST, WM_QUERYENDSESSION, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_TIMER, WM_WTSSESSION_CHANGE,
-    WNDCLASSW, WS_POPUP, WTS_CONSOLE_CONNECT, WTS_CONSOLE_DISCONNECT, WTS_REMOTE_CONNECT,
-    WTS_REMOTE_DISCONNECT, WTS_SESSION_LOCK, WTS_SESSION_LOGOFF, WTS_SESSION_LOGON, WTS_SESSION_UNLOCK,
+    MSGFLT_ALLOW, PBT_APMRESUMEAUTOMATIC, PBT_APMSUSPEND, PBT_POWERSETTINGCHANGE, PostMessageW,
+    PostQuitMessage, RegisterClassW, RegisterWindowMessageW, SMTO_ABORTIFHUNG, SPI_SETMOUSESPEED,
+    SendMessageTimeoutW, WINDOW_EX_STYLE, WM_APP, WM_CONTEXTMENU, WM_ENDSESSION, WM_INPUT,
+    WM_INPUT_DEVICE_CHANGE, WM_LBUTTONDBLCLK, WM_POWERBROADCAST, WM_QUERYENDSESSION, WM_RBUTTONUP,
+    WM_SETTINGCHANGE, WM_TIMER, WM_WTSSESSION_CHANGE, WNDCLASSW, WS_POPUP, WTS_CONSOLE_CONNECT,
+    WTS_CONSOLE_DISCONNECT, WTS_REMOTE_CONNECT, WTS_REMOTE_DISCONNECT, WTS_SESSION_LOCK, WTS_SESSION_LOGOFF,
+    WTS_SESSION_LOGON, WTS_SESSION_UNLOCK,
 };
-use windows::core::{PCWSTR, w};
+use windows::core::{GUID, PCWSTR, w};
 
+use crate::hook;
+use crate::journal;
 use crate::pointer::{Finder, Found};
+
+/// `GUID_CONSOLE_DISPLAY_STATE`: the screen of the session at the console
+/// went off (0), on (1) or dim (2).
+const CONSOLE_DISPLAY_STATE: GUID = GUID::from_u128(0x6fe69556_704a_47a0_8f24_c28d936fda47);
 use crate::tray::{self, Item, Tray};
 
 const CLASS: PCWSTR = w!("MouseFlickMain");
@@ -184,6 +193,11 @@ pub fn run(
         }
         let _ = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION);
         let _ = RegisterSuspendResumeNotification(HANDLE(hwnd.0), DEVICE_NOTIFY_WINDOW_HANDLE);
+        let _ = RegisterPowerSettingNotification(
+            HANDLE(hwnd.0),
+            &CONSOLE_DISPLAY_STATE,
+            DEVICE_NOTIFY_WINDOW_HANDLE,
+        );
         hwnd
     };
     FINDER.set(Some(Finder::new(hwnd)));
@@ -233,6 +247,29 @@ fn session_event(code: u32) -> Option<&'static str> {
     })
 }
 
+/// The screen went off or came back on. Windows also tells once, right after
+/// registering, how it is: that changes nothing.
+///
+/// # Safety
+/// `lparam` is what came with `PBT_POWERSETTINGCHANGE`.
+unsafe fn screen_changed(lparam: LPARAM) -> Option<Notice> {
+    // SAFETY: as the caller promises, a setting with at least its first byte.
+    let setting = unsafe { &*(lparam.0 as *const POWERBROADCAST_SETTING) };
+    if setting.PowerSetting != CONSOLE_DISPLAY_STATE || setting.DataLength < 1 {
+        return None;
+    }
+    let off = setting.Data[0] == 0;
+    let was_off = hook::set_screen_off(off);
+    match (was_off, off) {
+        (false, true) => {
+            journal::note("screen off");
+            None
+        }
+        (true, false) => Some(Notice::Unsettled("screen on")),
+        _ => None,
+    }
+}
+
 unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     let finder = |f: &dyn Fn(&mut Finder) -> Option<Found>| {
         FINDER.with_borrow_mut(|finder| f(finder.as_mut()?)).map(Notice::Mouse)
@@ -253,6 +290,13 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
         }
         WM_WTSSESSION_CHANGE => session_event(wparam.0 as u32).map(Notice::Unsettled),
         WM_POWERBROADCAST if wparam.0 as u32 == PBT_APMRESUMEAUTOMATIC => Some(Notice::Unsettled("woke up")),
+        WM_POWERBROADCAST if wparam.0 as u32 == PBT_APMSUSPEND => {
+            hook::set_screen_off(true);
+            None
+        }
+        // SAFETY: for this message Windows passes a setting that it owns
+        // until we return.
+        WM_POWERBROADCAST if wparam.0 as u32 == PBT_POWERSETTINGCHANGE => unsafe { screen_changed(lparam) },
         WM_SETTINGCHANGE if wparam.0 as u32 == SPI_SETMOUSESPEED.0 => Some(Notice::SpeedChanged),
         WM_INPUT => finder(&|f| f.input(lparam)),
         WM_INPUT_DEVICE_CHANGE => finder(&|f| f.changed()),

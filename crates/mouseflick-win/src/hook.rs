@@ -633,6 +633,17 @@ const SETTLE: Duration = Duration::from_secs(2);
 /// After so many times in a row, putting the hook back is no longer noted.
 const NOTED: u32 = 3;
 
+/// Whether the screen is off, or the computer is going to sleep. Then the
+/// watchdog leaves everything alone: on a computer with modern standby the
+/// screen going off is the computer going to sleep, and input made then (the
+/// trial's one-pixel move) would wake it again halfway.
+static SCREEN_OFF: AtomicBool = AtomicBool::new(false);
+
+/// The screen went off or came back on; whether it was off before.
+pub fn set_screen_off(off: bool) -> bool {
+    SCREEN_OFF.swap(off, AcqRel)
+}
+
 /// What the watchdog is waiting for.
 enum Stage {
     /// Nothing: the hook is taken to work.
@@ -691,6 +702,12 @@ impl Watchdog {
     }
 
     fn act(&mut self) -> Duration {
+        if SCREEN_OFF.load(Acquire) {
+            // Nothing to try, install or start until it is back on; then
+            // `unsettled` has the hook put back.
+            self.last = None;
+            return LOOK_EVERY;
+        }
         match self.stage {
             Stage::Watching if !self.reasons.is_empty() => self.install(),
             Stage::Watching => {

@@ -3,6 +3,15 @@
 What changed for users, newest first. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## 1.0.1
+
+- A computer that goes to sleep when its screen turns off (modern standby,
+  as on most handhelds and many laptops) wakes again. While the screen was
+  off, MouseFlick still checked on its mouse hook every ten seconds and might
+  move the pointer by a pixel to test it, which could leave such a computer
+  unable to wake. It now waits until the screen is back on, then puts the hook
+  back.
+
 ## 1.0.0
 
 The first public release.
