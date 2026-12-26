@@ -6,7 +6,7 @@ import { Quiet } from "widgets.slint";
 
 /// `1px` dashes along a rounded border, which Slint's rectangles do not have.
 component Dashes inherits Path {
-    in property <length> r: 8px;
+    in property <length> r: Theme.round;
     property <float> w: root.width / 1px;
     property <float> h: root.height / 1px;
     property <float> c: root.r / 1px;

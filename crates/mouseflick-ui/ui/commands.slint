@@ -9,10 +9,11 @@ import { Button, Card, Field, Keycap, Label, Press, Quiet, Scroll } from "widget
 /// One entry as a card.
 component CommandTile inherits Press {
     in property <CommandItem> item;
-    border-radius: 8px;
+    border-radius: Theme.round;
     border-width: 1px;
-    border-color: root.item.picked ? Theme.accent : root.hover ? Theme.quiet : Theme.line;
-    background: root.item.picked ? Theme.tint : Theme.card;
+    border-color: root.item.picked ? Theme.accent : transparent;
+    background: root.item.picked ? Theme.tint : root.down ? Theme.press
+        : root.hover ? Theme.soft-hover : Theme.soft;
     animate border-color, background { duration: Theme.quick; }
     label: root.item.name;
     clicked => { App.pick-command(root.item.id); }
@@ -44,7 +45,7 @@ export component CommandRow inherits Press {
     in property <CommandItem> item;
     callback chosen();
     height: 34px * Theme.scale;
-    border-radius: 6px;
+    border-radius: Theme.round-small;
     background: root.item.picked ? Theme.tint : root.hover ? Theme.hover : transparent;
     label: root.item.name;
     clicked => { root.chosen(); }

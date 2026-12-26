@@ -16,11 +16,9 @@ import {
 component Half inherits Press {
     in property <bool> lit;
     height: 32px * Theme.scale;
-    border-radius: 8px;
-    border-width: 1px;
-    border-color: root.hover ? Theme.accent : Theme.line;
-    background: Theme.card;
-    animate border-color { duration: Theme.quick; }
+    border-radius: Theme.round;
+    background: root.down ? Theme.press : root.hover ? Theme.soft-hover : Theme.soft;
+    animate background { duration: Theme.quick; }
 }
 
 component Row inherits Rectangle {
@@ -31,8 +29,9 @@ component Row inherits Rectangle {
     property <bool> parts: root.action.part >= 0 && root.picked;
     property <color> text-ink: root.action.on ? Theme.ink : Theme.quiet;
     height: 44px * Theme.scale;
-    border-radius: 8px;
-    background: root.picked ? Theme.tint : touch.has-hover ? Theme.hover : transparent;
+    border-radius: Theme.round;
+    // The tint of the picked one is the list's: it slides from row to row.
+    background: !root.picked && touch.has-hover ? Theme.hover : transparent;
     animate background { duration: Theme.quick; }
     accessible-role: list-item;
     accessible-label: root.action.gesture + " → " + root.action.name;
@@ -178,7 +177,7 @@ component Row inherits Rectangle {
                         alignment: center;
                         Rectangle {
                             height: 24px * Theme.scale;
-                            border-radius: 6px;
+                            border-radius: Theme.round-small;
                             background: Theme.accent;
                             HorizontalLayout {
                                 padding-left: 10px;
@@ -288,10 +287,22 @@ component List inherits Card {
                 height: 100%;
                 changed current => { self.reveal(); }
                 changed visible-height => { self.reveal(); }
-                VerticalLayout {
-                    padding-left: 2px;
-                    padding-right: 8px;
-                    for row in App.actions: Row { action: row; }
+                Rectangle {
+                    height: App.actions.length * list.tall;
+                    if App.current-at >= 0: Rectangle {
+                        x: 2px;
+                        y: App.current-at * list.tall;
+                        width: parent.width - 10px;
+                        height: list.tall;
+                        border-radius: Theme.round;
+                        background: Theme.tint;
+                        animate y { duration: Theme.slide; easing: spring(0.2); }
+                    }
+                    VerticalLayout {
+                        padding-left: 2px;
+                        padding-right: 8px;
+                        for row in App.actions: Row { action: row; }
+                    }
                 }
             }
             if App.actions.length == 0: Quiet {

@@ -26,18 +26,10 @@ component NavItem inherits Press {
     accessible-item-selected: root.here;
     height: 40px * Theme.scale;
     border-radius: Theme.round;
-    background: root.here ? Theme.tint : root.down ? Theme.press : root.hover ? Theme.hover : transparent;
+    // The tint of the page shown is the side bar's: it slides between them.
+    background: root.here ? transparent : root.down ? Theme.press : root.hover ? Theme.hover : transparent;
     animate background { duration: Theme.quick; }
     clicked => { App.go(root.page); }
-    Rectangle {
-        x: 0px;
-        width: 3px;
-        height: root.here ? 16px * Theme.scale : 0px;
-        y: (parent.height - self.height) / 2;
-        border-radius: 1.5px;
-        background: Theme.accent;
-        animate height { duration: Theme.smooth; easing: cubic-bezier(0.2, 0.9, 0.3, 1); }
-    }
     Path {
         x: 13px;
         y: (parent.height - self.height) / 2;
@@ -84,44 +76,68 @@ component Brand inherits HorizontalLayout {
     }
 }
 
-component Navigation inherits VerticalLayout {
+component Navigation inherits Rectangle {
     width: 196px;
-    padding: 10px;
-    padding-top: 8px;
-    padding-bottom: 14px;
-    spacing: 3px;
-    Brand { }
-    NavItem { text: App.t.overview; icon: Icons.overview; page: Page.overview; }
-    NavItem { text: App.t.actions; icon: Icons.actions; page: Page.actions; }
-    NavItem { text: App.t.library; icon: Icons.library; page: Page.library; }
-    NavItem { text: App.t.commands; icon: Icons.commands; page: Page.commands; }
-    Rectangle { vertical-stretch: 1; }
-    // Settings, with undo and redo beside it.
-    HorizontalLayout {
-        spacing: 2px;
-        NavItem {
-            horizontal-stretch: 1;
-            text: App.t.settings;
-            icon: Icons.settings;
-            page: Page.preferences;
-            also: Page.about;
+    property <bool> low: App.page == Page.preferences || App.page == Page.about;
+    // Which of the pages, and how far down to the settings: two numbers, so
+    // that the mark keeps its place while the window changes its height.
+    property <float> place: App.page == Page.overview ? 0 : App.page == Page.actions ? 1
+        : App.page == Page.library ? 2 : 3;
+    property <float> lowered: root.low ? 1 : 0;
+    animate place, lowered { duration: Theme.slide; easing: spring(0.2); }
+    Rectangle {
+        x: first.x;
+        y: (first.y + (second.y - first.y) * root.place) * (1 - root.lowered) + bottom.y * root.lowered;
+        width: first.width + (settings.width - first.width) * root.lowered;
+        height: first.height;
+        border-radius: Theme.round;
+        background: Theme.tint;
+        Rectangle {
+            x: 0px;
+            width: 3px;
+            height: 16px * Theme.scale;
+            border-radius: 1.5px;
+            background: Theme.accent;
         }
-        VerticalLayout {
-            alignment: center;
-            IconButton {
-                icon: Icons.undo;
-                label: App.t.undo;
-                enabled: App.can-undo;
-                clicked => { App.undo(); }
+    }
+    VerticalLayout {
+        padding: 10px;
+        padding-top: 8px;
+        padding-bottom: 14px;
+        spacing: 3px;
+        Brand { }
+        first := NavItem { text: App.t.overview; icon: Icons.overview; page: Page.overview; }
+        second := NavItem { text: App.t.actions; icon: Icons.actions; page: Page.actions; }
+        NavItem { text: App.t.library; icon: Icons.library; page: Page.library; }
+        NavItem { text: App.t.commands; icon: Icons.commands; page: Page.commands; }
+        Rectangle { vertical-stretch: 1; }
+        // Settings, with undo and redo beside it.
+        bottom := HorizontalLayout {
+            spacing: 2px;
+            settings := NavItem {
+                horizontal-stretch: 1;
+                text: App.t.settings;
+                icon: Icons.settings;
+                page: Page.preferences;
+                also: Page.about;
             }
-        }
-        VerticalLayout {
-            alignment: center;
-            IconButton {
-                icon: Icons.redo;
-                label: App.t.redo;
-                enabled: App.can-redo;
-                clicked => { App.redo(); }
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: Icons.undo;
+                    label: App.t.undo;
+                    enabled: App.can-undo;
+                    clicked => { App.undo(); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: Icons.redo;
+                    label: App.t.redo;
+                    enabled: App.can-redo;
+                    clicked => { App.redo(); }
+                }
             }
         }
     }
@@ -180,7 +196,7 @@ component Menu inherits Rectangle {
         y: root.at-pointer ? max(8px, min(App.menu-y, root.height - self.height - 8px))
             : root.wanted <= root.below || root.below >= App.menu-top - 8px
             ? App.menu-y : App.menu-top - self.height;
-        border-radius: 10px;
+        border-radius: Theme.round-middle;
         border-width: 1px;
         border-color: Theme.line;
         background: Theme.raised;
@@ -270,7 +286,7 @@ component Dialog inherits Rectangle {
         Rectangle {
             width: 440px * min(Theme.scale, 1.3);
             height: inside.preferred-height;
-            border-radius: 14px;
+            border-radius: Theme.round-large;
             border-width: 1px;
             border-color: Theme.line;
             background: Theme.raised;
@@ -314,7 +330,7 @@ component Toast inherits Rectangle {
     in property <length> room;
     width: min(root.room, line.preferred-width);
     height: 40px * Theme.scale;
-    border-radius: 10px;
+    border-radius: Theme.round-middle;
     background: Theme.dark ? #e8ebef : #1b1f26;
     drop-shadow-blur: 20px;
     drop-shadow-offset-y: 6px;
@@ -332,7 +348,7 @@ component Toast inherits Rectangle {
             undo := Press {
                 width: undo-text.preferred-width + 20px;
                 height: 28px * Theme.scale;
-                border-radius: 6px;
+                border-radius: Theme.round-small;
                 label: App.t.undo;
                 background: undo.hover ? (Theme.dark ? #00000018 : #ffffff22) : transparent;
                 clicked => { App.undo(); }
@@ -399,7 +415,7 @@ export component SettingsWindow inherits Window {
     callback dark-changed(dark: bool);
     public function rest-focus() { keys.focus(); }
     title: App.t.window;
-    background: Theme.back;
+    background: @linear-gradient(180deg, Theme.back 0%, Theme.back-low 100%);
     default-font-family: root.font;
     default-font-size: Theme.body;
     preferred-width: root.wanted-width;

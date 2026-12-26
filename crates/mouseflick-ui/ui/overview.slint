@@ -268,7 +268,7 @@ export component OverviewPage inherits Rectangle {
                 }
                 for top in App.top: used := Press {
                     height: 40px * Theme.scale;
-                    border-radius: 8px;
+                    border-radius: Theme.round;
                     label: top.name + " " + top.count;
                     enabled: top.index >= 0;
                     clicked => { App.open-action(top.index); }

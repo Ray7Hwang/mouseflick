@@ -330,10 +330,10 @@ impl Ui {
                 on: a.enabled,
                 glyph: self.shown.pictures.of(&self.config, gesture),
                 keys: ModelRc::default(),
-                does: if keys.is_empty() {
-                    describe::brief(&a.commands, self.language).into()
-                } else {
-                    "".into()
+                // Named by what it does: once is enough.
+                does: match describe::brief(&a.commands, self.language) {
+                    does if keys.is_empty() && does != a.name => does.into(),
+                    _ => "".into(),
                 },
                 part: part.map_or(-1, |p| p as i32),
                 problem: a.enabled && !self.problems(a, rivals[i].map(|r| (r < i, &list[r]))).is_empty(),
@@ -349,8 +349,11 @@ impl Ui {
             };
             rows.push((row, keys));
         }
+        let current = self.current.map_or(-1, |i| i as i32);
+        let current_at = rows.iter().position(|(row, _)| row.index == current);
         self.shown.actions.show(rows, |(row, keys)| ActionRow { keys: strings(keys), ..row.clone() });
-        app.set_current(self.current.map_or(-1, |i| i as i32));
+        app.set_current(current);
+        app.set_current_at(current_at.map_or(-1, |i| i as i32));
         match self.side {
             Side::Gesture => {
                 self.show_gesture(&rivals);

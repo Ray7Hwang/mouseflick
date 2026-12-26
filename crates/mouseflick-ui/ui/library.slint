@@ -9,10 +9,11 @@ export component TileView inherits Press {
     in property <Tile> tile;
     /// In the drawer of an action: picking gives it this gesture.
     in property <bool> choosing;
-    border-radius: 8px;
+    border-radius: Theme.round;
     border-width: 1px;
-    border-color: root.tile.picked ? Theme.accent : root.hover ? Theme.quiet : Theme.line;
-    background: root.tile.picked ? Theme.tint : Theme.card;
+    border-color: root.tile.picked ? Theme.accent : transparent;
+    background: root.tile.picked ? Theme.tint : root.down ? Theme.press
+        : root.hover ? Theme.soft-hover : Theme.soft;
     animate border-color, background { duration: Theme.quick; }
     label: root.tile.title;
     clicked => {
@@ -121,7 +122,7 @@ component Detail inherits Card {
                     Press {
                         width: 84px;
                         height: 84px;
-                        border-radius: 8px;
+                        border-radius: Theme.round;
                         background: Theme.hover;
                         label: App.t.replay;
                         clicked => { picture.play(); }
@@ -182,9 +183,8 @@ component Detail inherits Card {
                         y: floor(i / samples.columns) * 60px;
                         width: 52px;
                         height: 52px;
-                        border-radius: 8px;
-                        border-width: 1px;
-                        border-color: Theme.line;
+                        border-radius: Theme.round;
+                        background: Theme.soft;
                         GestureView {
                             width: 36px;
                             height: 36px;

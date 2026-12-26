@@ -15,12 +15,27 @@ export component Quiet inherits Label {
     color: Theme.quiet;
 }
 
+/// The light on the upper edge of a card, between its round corners.
+export component Gleam inherits Rectangle {
+    y: 1px;
+    height: 1px;
+    background: Theme.gleam;
+}
+
 export component Card inherits Rectangle {
     background: Theme.card;
     border-color: Theme.line;
     border-width: 1px;
     border-radius: Theme.round-large;
+    drop-shadow-offset-y: 1px;
+    drop-shadow-blur: 3px;
+    drop-shadow-color: Theme.card-shadow;
     animate background, border-color { duration: Theme.quick; }
+    Gleam {
+        x: Theme.round-large;
+        width: parent.width - 2 * self.x;
+    }
+    @children
 }
 
 /// Anything that can be pressed.
@@ -156,20 +171,22 @@ export component Switch inherits Press {
         : root.hover ? Theme.hover : transparent;
     animate background { duration: Theme.quick; }
     clicked => { root.toggled(!root.on); }
+    property <float> side: root.on ? 1 : 0;
+    animate side { duration: Theme.slide; easing: spring(0.2); }
     knob := Rectangle {
         // Stretched while held, as a finger would squash it.
         width: root.down ? 17px : root.hover ? 14px : 12px;
         height: root.down || root.hover ? 14px : 12px;
-        x: root.on ? root.width - self.width - 4px : 4px;
+        x: 4px + (root.width - self.width - 8px) * root.side;
         y: (root.height - self.height) / 2;
         border-radius: self.height / 2;
         background: root.on ? Theme.on-accent : Theme.quiet;
-        animate x, width, height { duration: Theme.smooth; easing: cubic-bezier(0.2, 0.9, 0.3, 1); }
+        animate width, height { duration: Theme.smooth; easing: cubic-bezier(0.2, 0.9, 0.3, 1); }
         animate background { duration: Theme.quick; }
     }
 }
 
-/// A few choices side by side.
+/// A few choices side by side. The mark behind the picked one slides.
 export component Segments inherits Rectangle {
     in property <[string]> options;
     in property <int> pick;
@@ -178,8 +195,20 @@ export component Segments inherits Rectangle {
     callback picked(index: int);
     height: (root.compact ? 26px : 30px) * Theme.scale;
     horizontal-stretch: 0;
-    border-radius: 8px;
+    border-radius: Theme.round-small + 2px;
     background: Theme.hover;
+    // Where the mark is. The choices are as wide as their texts, so the
+    // picked one tells, once they have been laid out; until then it is
+    // marked by its own background.
+    property <length> mark-x;
+    property <length> mark-width;
+    property <bool> laid-out;
+    property <color> mark: Theme.dark ? Theme.press : Theme.card;
+    Timer {
+        interval: 10ms;
+        running: !root.laid-out;
+        triggered => { root.laid-out = true; }
+    }
     accessible-role: radio-group;
     accessible-label: root.label;
     forward-focus: keys;
@@ -197,15 +226,35 @@ export component Segments inherits Rectangle {
             return reject;
         }
     }
+    if root.mark-width > 0px: Rectangle {
+        x: root.mark-x;
+        y: 3px;
+        width: root.mark-width;
+        height: parent.height - 6px;
+        border-radius: Theme.round-small;
+        background: root.mark;
+        drop-shadow-offset-y: 1px;
+        drop-shadow-blur: 2px;
+        drop-shadow-color: Theme.dark ? transparent : #10182822;
+        animate x, width { duration: Theme.slide; easing: spring(0.2); }
+    }
     HorizontalLayout {
         padding: 3px;
         for option[i] in root.options: Rectangle {
+            property <length> mark-x: root.laid-out && i == root.pick ? self.x : -1px;
+            property <length> mark-width: root.laid-out && i == root.pick ? self.width : 0px;
+            changed mark-x => {
+                if (self.mark-x >= 0px) {
+                    root.mark-x = self.mark-x;
+                }
+            }
+            changed mark-width => {
+                if (self.mark-width > 0px) {
+                    root.mark-width = self.mark-width;
+                }
+            }
             border-radius: Theme.round-small;
-            background: i == root.pick ? (Theme.dark ? Theme.press : Theme.card) : transparent;
-            drop-shadow-offset-y: 1px;
-            drop-shadow-blur: 2px;
-            drop-shadow-color: i == root.pick && !Theme.dark ? #10182822 : transparent;
-            animate background { duration: Theme.quick; }
+            background: i == root.pick && root.mark-width == 0px ? root.mark : transparent;
             accessible-role: radio-button;
             accessible-label: option;
             accessible-checkable: true;
@@ -229,7 +278,7 @@ export component Segments inherits Rectangle {
         }
     }
     if keys.has-focus: Rectangle {
-        border-radius: 8px;
+        border-radius: root.border-radius;
         border-width: 2px;
         border-color: Theme.accent;
     }
@@ -335,13 +384,8 @@ export component Keycap inherits Rectangle {
     in property <string> text;
     height: 22px * Theme.scale;
     min-width: name.preferred-width + 14px;
-    border-radius: 5px;
-    border-width: 1px;
-    border-color: Theme.edge;
+    border-radius: 7px;
     background: Theme.key;
-    drop-shadow-offset-y: 1px;
-    drop-shadow-blur: 0px;
-    drop-shadow-color: Theme.key-shade;
     name := Label {
         width: 100%;
         height: 100%;

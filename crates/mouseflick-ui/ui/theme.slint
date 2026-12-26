@@ -6,8 +6,17 @@ export global Theme {
     in property <float> scale: 1;
 
     // Surfaces, from the window down to what floats over it.
-    out property <color> back: dark ? #121417 : #f3f4f7;
-    out property <color> card: dark ? #1b1e22 : #ffffff;
+    /// The window's top, where the title bar goes on in it, and its bottom.
+    out property <color> back: dark ? #151a22 : #f5f7fb;
+    out property <color> back-low: dark ? #101216 : #ebeff6;
+    out property <color> card: dark ? #1c2026 : #ffffff;
+    /// Light caught by the upper edge of a card in the dark, and the shadow
+    /// under it in the light.
+    out property <color> gleam: dark ? #ffffff0d : transparent;
+    out property <color> card-shadow: dark ? transparent : #10182814;
+    /// The boxes in a card: a shade, not an edge.
+    out property <color> soft: dark ? #23272d : #f4f6f9;
+    out property <color> soft-hover: dark ? #282d34 : #edf0f5;
     /// Menus and dialogs: a step lighter than the cards in the dark.
     out property <color> raised: dark ? #23272c : #ffffff;
     /// What text is typed into: sunk a little into the card in the dark.
@@ -35,9 +44,8 @@ export global Theme {
     out property <color> thumb: dark ? #454b53 : #ffffff;
     out property <color> thumb-edge: dark ? #2e343b : #c8ced6;
 
-    // A key on a keyboard, with its lower edge.
-    out property <color> key: dark ? #24282e : #fbfbfc;
-    out property <color> key-shade: dark ? #0c0e10 : #c9ced6;
+    // A key on a keyboard.
+    out property <color> key: dark ? #2f353c : #e2e6ed;
 
     /// Under what floats: menus, dialogs, the toast.
     out property <color> shadow: dark ? #00000080 : #1018282e;
@@ -56,10 +64,14 @@ export global Theme {
     out property <length> display: 20px * scale;
     out property <length> control: 32px * scale;
 
-    out property <length> round-small: 6px;
-    out property <length> round: 8px;
-    out property <length> round-large: 12px;
+    out property <length> round-small: 9px;
+    out property <length> round: 10px;
+    /// What floats, and groups of settings.
+    out property <length> round-middle: 14px;
+    out property <length> round-large: 16px;
 
     out property <duration> quick: 130ms;
     out property <duration> smooth: 200ms;
+    /// What moves to another place, on `spring(0.2)`: past it by a hair.
+    out property <duration> slide: 285ms;
 }

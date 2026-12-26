@@ -3,7 +3,7 @@
 import { Control, FormGroup, FormRow } from "types.slint";
 import { App, Form } from "state.slint";
 import { Theme } from "theme.slint";
-import { Button, Field, IconButton, Icons, Keycap, Label, Press, Quiet, Segments, Switch } from "widgets.slint";
+import { Button, Field, Gleam, IconButton, Icons, Keycap, Label, Press, Quiet, Segments, Switch } from "widgets.slint";
 
 /// Opens a menu below itself.
 export component Choice inherits Press {
@@ -14,7 +14,7 @@ export component Choice inherits Press {
     min-width: 96px;
     preferred-width: name.preferred-width + 42px;
     horizontal-stretch: 0;
-    border-radius: 6px;
+    border-radius: Theme.round-small;
     border-width: 1px;
     border-color: Theme.line;
     background: root.hover ? Theme.hover : Theme.card;
@@ -241,9 +241,16 @@ export component FormView inherits VerticalLayout {
         }
         if group.rows.length > 0: Rectangle {
             background: Theme.card;
-            border-radius: 10px;
+            border-radius: Theme.round-middle;
             border-width: 1px;
             border-color: Theme.line;
+            drop-shadow-offset-y: 1px;
+            drop-shadow-blur: 3px;
+            drop-shadow-color: Theme.card-shadow;
+            Gleam {
+                x: Theme.round-middle;
+                width: parent.width - 2 * self.x;
+            }
             VerticalLayout {
                 for row[i] in group.rows: Row {
                     field: row;

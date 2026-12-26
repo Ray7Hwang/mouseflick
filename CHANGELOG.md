@@ -3,6 +3,15 @@
 What changed for users, newest first. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## 1.1.0
+
+- A calmer settings window, laid out as before: rounder corners, a little
+  depth in the background, and shades instead of edges around gestures,
+  commands and keys.
+- The mark of the page, row or choice you pick slides to its new place, and
+  switches spring over.
+- A window command named by what it does says so only once in the list.
+
 ## 1.0.1
 
 - A computer that goes to sleep when its screen turns off (modern standby,
