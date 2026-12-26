@@ -8,13 +8,15 @@ use mouseflick_core::tile::{self, Part};
 use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute};
 use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
+use windows::Win32::UI::HiDpi::GetSystemMetricsForDpi;
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GetForegroundWindow, GetSystemMetrics, GetWindowLongPtrW, GetWindowRect,
+    GWL_EXSTYLE, GetForegroundWindow, GetSystemMetrics, GetWindowLongPtrW, GetWindowPlacement, GetWindowRect,
     GetWindowThreadProcessId, HWND_NOTOPMOST, HWND_TOPMOST, IsIconic, IsWindow, IsZoomed, PostMessageW,
-    SC_CLOSE, SET_WINDOW_POS_FLAGS, SHOW_WINDOW_CMD, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN,
-    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SMTO_ABORTIFHUNG, SW_MAXIMIZE, SW_MINIMIZE, SW_RESTORE,
-    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SendMessageTimeoutW, SetForegroundWindow,
-    SetWindowPos, ShowWindow, WINDOW_EX_STYLE, WM_NULL, WM_SYSCOMMAND, WS_EX_TOPMOST,
+    SC_CLOSE, SET_WINDOW_POS_FLAGS, SHOW_WINDOW_CMD, SM_CXPADDEDBORDER, SM_CXSIZEFRAME, SM_CXVIRTUALSCREEN,
+    SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SMTO_ABORTIFHUNG, SW_MAXIMIZE, SW_MINIMIZE,
+    SW_RESTORE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SendMessageTimeoutW,
+    SetForegroundWindow, SetWindowPlacement, SetWindowPos, ShowWindow, WINDOW_EX_STYLE, WINDOWPLACEMENT,
+    WINDOWPLACEMENT_FLAGS, WM_NULL, WM_SYSCOMMAND, WS_EX_TOPMOST,
 };
 
 use super::monitor::{self, Monitor, Step};
@@ -49,7 +51,9 @@ pub(super) fn operate(op: WindowOp, target: &Target, to_edge: bool) -> Result<()
         }
         WindowOp::Tile { part } => tile(hwnd, part, to_edge)?,
         WindowOp::Move { x, y } => {
-            unmaximize(hwnd);
+            if is_maximized(hwnd) {
+                unmaximize_to(hwnd, |normal| Rect::sized(x, y, normal.width(), normal.height()))?;
+            }
             move_to(hwnd, x, y)?;
         }
         WindowOp::Resize { w, h } => {
@@ -65,7 +69,10 @@ pub(super) fn operate(op: WindowOp, target: &Target, to_edge: bool) -> Result<()
         WindowOp::PrevMonitor { mouse } => monitor::move_window(hwnd, Step::Previous, mouse)?,
         WindowOp::PrimaryMonitor { mouse } => monitor::move_window(hwnd, Step::Primary, mouse)?,
         WindowOp::SpanMonitors => {
-            unmaximize(hwnd);
+            if is_maximized(hwnd) {
+                let borders = Bounds::usual(Monitor::showing(hwnd)?.dpi());
+                unmaximize_to(hwnd, |_| borders.window_for(all_monitors()))?;
+            }
             set_rect(hwnd, Bounds::of(hwnd)?.window_for(all_monitors()))?;
         }
     }
@@ -87,14 +94,17 @@ pub(super) fn answers(hwnd: HWND) -> bool {
 /// Give the window `part` of its screen: from where its left side or top is,
 /// or against the side it is nearer to.
 fn tile(hwnd: HWND, part: Part, to_edge: bool) -> Result<(), String> {
-    let work = Monitor::showing(hwnd)?.work;
+    let monitor = Monitor::showing(hwnd)?;
+    let work = monitor.work;
     // Maximized, it is in the middle: the same as filling the work area.
     let maximized = is_maximized(hwnd);
     unminimize(hwnd);
     let from = if maximized { work } else { Bounds::of(hwnd)?.frame };
-    // Minimized windows can come back maximized.
-    unmaximize(hwnd);
     let goal = tile::place(from, work, part, to_edge);
+    // Minimized windows can come back maximized.
+    if is_maximized(hwnd) {
+        unmaximize_to(hwnd, |_| Bounds::usual(monitor.dpi()).window_for(goal))?;
+    }
     // Twice: on a screen with another scaling, the window resizes itself and
     // its borders change.
     for _ in 0..2 {
@@ -189,6 +199,17 @@ impl Bounds {
         Ok(Bounds { window, frame: if frame.is_empty() { window } else { frame } })
     }
 
+    /// The borders that windows usually have at `dpi`. Those of a maximized
+    /// window are different, so they don't tell what it will have.
+    fn usual(dpi: u32) -> Bounds {
+        // SAFETY: no preconditions.
+        let metric = |index| unsafe { GetSystemMetricsForDpi(index, dpi) };
+        // The line around the window is part of the border, and can be seen.
+        let line = (dpi.cast_signed() + 48) / 96;
+        let unseen = (metric(SM_CXSIZEFRAME) + metric(SM_CXPADDEDBORDER) - line).max(0);
+        Bounds { window: Rect::new(-unseen, 0, unseen, unseen), frame: Rect::default() }
+    }
+
     /// The window rectangle that puts the visible frame at `goal`.
     pub fn window_for(self, goal: Rect) -> Rect {
         Rect {
@@ -249,10 +270,26 @@ pub(super) fn unminimize(hwnd: HWND) {
     }
 }
 
-fn unmaximize(hwnd: HWND) {
+/// Take a maximized window to where `to` says, given where it was before it
+/// was maximized. In one step: restored first and sized after that, it would
+/// show up at that place for a moment, and draw its contents twice. It may
+/// end up a little off, for the caller to put right.
+fn unmaximize_to(hwnd: HWND, to: impl FnOnce(Rect) -> Rect) -> Result<(), String> {
+    let mut placement = WINDOWPLACEMENT { length: size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
+    // SAFETY: `placement` has its size set.
+    if unsafe { GetWindowPlacement(hwnd, &mut placement) }.is_ok() {
+        let to = Monitor::showing(hwnd)?.in_workspace(to(rect(placement.rcNormalPosition)));
+        placement.rcNormalPosition = RECT { left: to.left, top: to.top, right: to.right, bottom: to.bottom };
+        placement.flags = WINDOWPLACEMENT_FLAGS::default();
+        placement.showCmd = SW_RESTORE.0.cast_unsigned();
+        // SAFETY: a plain call, which just fails for a window that is gone.
+        let _ = unsafe { SetWindowPlacement(hwnd, &placement) };
+    }
+    // Should it not have worked.
     if is_maximized(hwnd) {
         show(hwnd, SW_RESTORE);
     }
+    Ok(())
 }
 
 pub(super) fn is_minimized(hwnd: HWND) -> bool {
@@ -279,6 +316,14 @@ mod tests {
         let bounds = Bounds { window: Rect::new(93, 100, 907, 707), frame: Rect::new(100, 100, 900, 700) };
         assert_eq!(bounds.window_for(Rect::new(0, 0, 1920, 1080)), Rect::new(-7, 0, 1927, 1087));
         assert_eq!(bounds.window_for(bounds.frame), bounds.window);
+    }
+
+    #[test]
+    fn usual_borders_are_those_of_a_plain_window() {
+        // On Windows 10 and 11: 7 pixels at 100 %, none on top.
+        let goal = Rect::new(0, 0, 1920, 1080);
+        assert_eq!(Bounds::usual(96).window_for(goal), Rect::new(-7, 0, 1927, 1087));
+        assert_eq!(Bounds::usual(144).window_for(goal), Rect::new(-9, 0, 1929, 1089));
     }
 
     #[test]

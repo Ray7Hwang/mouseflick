@@ -3,6 +3,12 @@
 What changed for users, newest first. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## 1.1.1
+
+- Giving a maximized window a share of the screen, or moving it, takes one
+  step. It used to show up for a moment where it was before it was maximized,
+  and flickered.
+
 ## 1.1.0
 
 - A calmer settings window, laid out as before: rounder corners, a little

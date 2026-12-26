@@ -17,6 +17,7 @@ const NO_MONITOR: &str = "cannot tell which monitor the window is on";
 
 pub(super) struct Monitor {
     handle: HMONITOR,
+    whole: Rect,
     /// The screen without the taskbar.
     pub work: Rect,
     primary: bool,
@@ -28,6 +29,7 @@ impl Monitor {
         // SAFETY: `info` has its size set.
         unsafe { GetMonitorInfoW(handle, &mut info) }.as_bool().then(|| Monitor {
             handle,
+            whole: window::rect(info.rcMonitor),
             work: window::rect(info.rcWork),
             primary: info.dwFlags & MONITORINFOF_PRIMARY != 0,
         })
@@ -51,6 +53,13 @@ impl Monitor {
         // is. On failure the list is just shorter.
         let _ = unsafe { EnumDisplayMonitors(None, None, Some(collect), LPARAM(&raw mut list as isize)) };
         list
+    }
+
+    /// `rect` as window placements have it: from the corner of the work area,
+    /// not of the screen.
+    pub fn in_workspace(&self, rect: Rect) -> Rect {
+        let (x, y) = (self.work.left - self.whole.left, self.work.top - self.whole.top);
+        Rect::new(rect.left - x, rect.top - y, rect.right - x, rect.bottom - y)
     }
 
     /// Pixels per inch; 96 is 100 % scaling. Unlike the DPI of a window, this
