@@ -222,7 +222,7 @@ fn wedge(points: &[Point], turn: usize) -> f64 {
     let toward = |p: Point| {
         let (x, y) = (p.x - apex.x, p.y - apex.y);
         let len = x.hypot(y);
-        (len > 0.0).then(|| (x / len, y / len))
+        (len > 0.0).then_some((x / len, y / len))
     };
     let (first, last) = (points[0], points[points.len() - 1]);
     let (Some(out), Some(back)) = (toward(first), toward(last)) else { return 180.0 };
