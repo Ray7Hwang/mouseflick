@@ -118,6 +118,15 @@ pub struct Preferences {
     /// Windows given a share of the screen go against the nearer side;
     /// otherwise their left side, or top, stays put (see [`crate::tile`]).
     pub tile_to_edge: bool,
+    /// Click links, buttons and menus when the left button goes down, not
+    /// when it comes up.
+    pub quick_clicks: bool,
+    /// Not in windows with one of these in the title, nor in programs of
+    /// this name (see [`crate::quick`]).
+    pub quick_clicks_except: Vec<String>,
+    /// Keep the programs that add to Explorer's right-click menu loaded, so
+    /// that it need not wait for them.
+    pub ready_menus: bool,
     /// Light or dark colours for the settings window.
     pub appearance: Appearance,
     /// The interface language; `None` follows Windows.
@@ -144,6 +153,9 @@ impl Default for Preferences {
             remember_pointer_speed: true,
             log_strokes: false,
             tile_to_edge: false,
+            quick_clicks: false,
+            quick_clicks_except: crate::quick::EXCEPT.map(String::from).to_vec(),
+            ready_menus: false,
             appearance: Appearance::System,
             language: None,
         }

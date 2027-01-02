@@ -9,6 +9,8 @@
 //! | [`gestures`] | turns events into gestures and finds their action | the hook |
 //! | [`actions`] | runs the commands, which may take their time | `gestures` |
 //! | paint | the trail and text, see [`mouseflick_win::paint`] | all |
+//! | pointer | looks at what the pointer rests on, see [`mouseflick_win::quick`] | the hook |
+//! | menus | keeps Explorer's menu quick, see [`mouseflick_win::menus`] | main, `gestures` |
 //! | [`keeper`] | watches the hook and the config, writes files | [`Shared::tend`] |
 //!
 //! A panic in one of them is written down and that thread starts over; the
@@ -29,13 +31,14 @@ use mouseflick_core::config::{self, Config, Opened};
 use mouseflick_core::geometry::Point;
 use mouseflick_core::i18n::{Language, Texts, fill};
 use mouseflick_core::mice::Mice;
+use mouseflick_core::quick::QuickClicks;
 use mouseflick_core::usage::Usage;
 use mouseflick_win::link::{self, News};
 use mouseflick_win::main_window::{self, Notice, Request, Window};
 use mouseflick_win::signal::Signal;
 use mouseflick_win::startup::{self, SetUp};
 use mouseflick_win::tray::{Item, Tray};
-use mouseflick_win::{desktop, hook, journal, paint, pointer, process};
+use mouseflick_win::{desktop, hook, journal, menus, paint, pointer, process, quick};
 
 use crate::files;
 
@@ -226,6 +229,8 @@ pub fn run() {
     let jobs = actions::start(shared);
     keep_running("gestures", move || gestures::run(shared, &events, &jobs));
     keep_running("keeper", move || keeper::run(shared));
+    keep_running("pointer", quick::watch);
+    keep_running("menus", menus::run);
     match startup::set_up() {
         SetUp::Ready => {}
         SetUp::Created => {
@@ -312,6 +317,7 @@ impl Main {
             Notice::Request(Request::Resume) => self.set_paused(false),
             Notice::TrayMenu => self.menu(window),
             Notice::TaskbarCreated => {
+                menus::refresh();
                 if self.tray.take().is_some() {
                     self.show_tray(window);
                 }
@@ -393,6 +399,11 @@ impl Main {
         let config = self.shared.config();
         let p = &config.preferences;
         hook::configure(p.trigger_button, p.ignore_key, &config.button_gestures());
+        quick::configure(p.quick_clicks.then(|| {
+            let clicks = QuickClicks::new(&config);
+            Box::new(move |window: &_| clicks.wanted(window)) as quick::Rule
+        }));
+        menus::keep_ready(p.ready_menus);
         self.shared.version.fetch_add(1, Ordering::AcqRel);
     }
 

@@ -2,6 +2,8 @@
 //! behind functions that are safe to call.
 //!
 //! - [`hook`]: sees the mouse, takes the trigger button, and stays installed;
+//! - [`quick`]: which left clicks are made when the button goes down;
+//! - [`menus`]: keeps what Explorer's right-click menu waits for loaded;
 //! - [`desktop`]: windows, monitors and the pointer, asked without messages;
 //! - [`run`]: carries out an action's commands;
 //! - [`paint`]: the gesture trail and on-screen text;
@@ -20,9 +22,11 @@ pub mod integrity;
 pub mod journal;
 pub mod link;
 pub mod main_window;
+pub mod menus;
 pub mod paint;
 pub mod pointer;
 pub mod process;
+pub mod quick;
 pub mod record;
 pub mod run;
 pub mod signal;

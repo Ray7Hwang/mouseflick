@@ -45,6 +45,8 @@ flowchart LR
 | gestures | turns events into a stroke and the stroke into an action |
 | actions | runs the commands, which may take their time |
 | paint | draws the trail, only the part that is new, and fades it out |
+| pointer | when the pointer comes to rest, finds out whether it is on a button (for clicks on the press) |
+| menus | holds on to the processes that add to Explorer's right-click menu, so that they stay |
 | keeper | puts the hook back when Windows dropped it, reads the config, writes files |
 | main | tray icon, session changes, shutdown |
 
@@ -55,6 +57,15 @@ Windows removes a low-level hook without a word when it was too slow once, and
 stops calling it after some session switches. The keeper compares what the hook
 saw with where the pointer is, and installs it again, on a new thread if the
 old one is stuck.
+
+## Clicks on the press
+
+With *Faster clicks* on, the hook keeps the left button's press on a link, a
+button or a menu, and the gesture thread makes the whole click at once. The hook
+must not wait for another program, and “is this a button?” is a question to one.
+So the pointer thread asks it ahead of time, whenever the pointer comes to rest,
+and the hook only compares: the same spot, the same window, the same title. What
+does not fit, or has no answer yet, is an ordinary click.
 
 ## Recognition
 

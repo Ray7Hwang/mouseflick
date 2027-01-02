@@ -459,6 +459,16 @@ words! {
     s_mouse_hint: "Speed {}", "速度 {}", "速度 {}";
     s_mouse_unset: "No speed chosen yet", "還沒有調過速度", "还没有调过速度";
     s_in_use: "{}, in use", "{}，使用中", "{}，正在用";
+    s_quick: "Faster clicks", "點擊更快", "点击更快";
+    s_quick_clicks: "Left button clicks when pressed, not when let go", "左鍵按下就觸發，不等放開", "左键按下就触发，不等松手";
+    s_quick_clicks_hint: "On links, buttons and menus. Hold Alt to drag one of them", "用在連結、按鈕和選單上；要拖曳它們時按住 Alt",
+        "用在链接、按钮和菜单上；要拖动它们时按住 Alt";
+    s_quick_except: "Except in windows whose title has", "視窗標題有這些字時除外", "窗口标题里有这些字时除外";
+    s_quick_except_hint: "With commas in between. Names of programs work, too, such as game.exe", "用逗號隔開，也可以填程式名稱，例如 game.exe",
+        "用逗号隔开，也可以填程序名，例如 game.exe";
+    s_menus: "Keep Explorer's right-click menu ready", "檔案總管的右鍵選單隨時待命", "资源管理器的右键菜单随时待命";
+    s_menus_hint: "The apps that add to it stay loaded, with about 3 MB each", "在選單裡加了指令的應用程式會一直載入著，每個約佔 3 MB",
+        "往菜单里加了命令的应用会一直加载着，每个约占 3 MB";
     s_program: "Program", "程式", "程序";
     s_language: "Language", "語言", "语言";
     s_system: "As in Windows", "跟隨系統", "跟随系统";

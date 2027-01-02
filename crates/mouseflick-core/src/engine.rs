@@ -128,6 +128,11 @@ impl Apps {
             .any(|r| r.ids.iter().any(|(kind, _)| *kind == IdKind::Title))
     }
 
+    /// Whether the user has turned gestures off in this window by hand.
+    pub fn excludes(&self, w: &WindowInfo) -> bool {
+        self.rules.iter().any(|r| r.exclude && r.matches(w))
+    }
+
     /// The scope of a window. Gestures are off if any matching application
     /// excludes them, or in exclusive mode if none matches.
     pub fn scope(&self, w: &WindowInfo) -> Scope {

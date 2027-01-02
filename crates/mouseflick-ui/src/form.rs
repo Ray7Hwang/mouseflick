@@ -264,6 +264,18 @@ fn text(value: &mut String) -> Value<'_> {
     }
 }
 
+/// Several short texts in one line, with commas between them.
+fn list(value: &mut Vec<String>) -> Value<'_> {
+    Value::Text {
+        shown: value.join(", "),
+        write: Box::new(|text| {
+            let parts = text.split([',', '，', '、']).map(str::trim);
+            *value = parts.filter(|part| !part.is_empty()).map(String::from).collect();
+            Ok(())
+        }),
+    }
+}
+
 /// Text that may have several lines, written with `\n`, `\t` and `\\`.
 fn lines_of_text(value: &mut String) -> Value<'_> {
     Value::Text {
@@ -740,6 +752,14 @@ pub fn preferences<'a>(config: &'a mut Config, around: &Around, w: &'static Word
         }
     }
 
+    let with_quick = p.quick_clicks;
+    let mut quick =
+        vec![Line::new(w.s_quick_clicks, switch(&mut p.quick_clicks)).hint(w.s_quick_clicks_hint)];
+    if with_quick {
+        quick.push(Line::new(w.s_quick_except, list(&mut p.quick_clicks_except)).hint(w.s_quick_except_hint));
+    }
+    quick.push(Line::new(w.s_menus, switch(&mut p.ready_menus)).hint(w.s_menus_hint));
+
     let languages = [(w.s_system, None)].into_iter().chain(Language::ALL.map(|l| (l.name(), Some(l))));
     let looks =
         [(w.s_system, Appearance::System), (w.s_light, Appearance::Light), (w.s_dark, Appearance::Dark)];
@@ -753,6 +773,7 @@ pub fn preferences<'a>(config: &'a mut Config, around: &Around, w: &'static Word
             vec![Line::new(w.s_tile_edge, switch(&mut p.tile_to_edge)).hint(w.s_tile_edge_hint)],
         ),
         Group::new(w.s_mouse, mouse),
+        Group::new(w.s_quick, quick),
         Group::new(
             w.s_program,
             vec![
@@ -886,5 +907,10 @@ mod tests {
         assert_eq!(mouse_name(&config, &mice, &mice.mice[1], w()), "Desk");
         act(preferences(&mut config, &around, w()), "Speed 4, in use", Input::Text("")).unwrap();
         assert!(config.mice.is_empty());
+
+        act(preferences(&mut config, &around, w()), w().s_quick_clicks, Input::Switch(true)).unwrap();
+        act(preferences(&mut config, &around, w()), w().s_quick_except, Input::Text(" a b，c, ,")).unwrap();
+        assert_eq!(config.preferences.quick_clicks_except, ["a b", "c"]);
+        assert_eq!(row(preferences(&mut config, &around, w()), w().s_quick_except).value, "a b, c");
     }
 }

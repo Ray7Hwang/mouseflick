@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 
-use mouseflick_core::config::{Config, Preferences};
+use mouseflick_core::config::{Button, Config, Preferences};
 use mouseflick_core::engine::{Engine, Fired, Outcome};
 use mouseflick_core::geometry::Point;
 use mouseflick_core::i18n::fill;
@@ -12,7 +12,7 @@ use mouseflick_core::press::{End, Press};
 use mouseflick_core::strokes::{self, Abandoned};
 use mouseflick_win::hook::{self, Event, Events, Kind, PressWatch};
 use mouseflick_win::run::Target;
-use mouseflick_win::{desktop, journal, paint, process};
+use mouseflick_win::{desktop, journal, menus, paint, process};
 
 use super::actions::Job;
 use super::{Shared, lock, open_settings, problem};
@@ -138,6 +138,7 @@ impl Gestures<'_> {
                     paint::extend_trail(at);
                 }
             }
+            Kind::QuickClick => hook::click(Button::Left),
             Kind::Wheel(delta) => {
                 for fired in self.press.wheel(delta) {
                     self.fire(fired, event);
@@ -193,6 +194,7 @@ impl Gestures<'_> {
             paint::begin_trail(at, p.trail_color, p.trail_width, p.hide_from_capture);
         }
         self.rival.look(self.shared);
+        menus::menu_expected();
     }
 
     fn released(&mut self, outcome: Outcome, event: Event) {

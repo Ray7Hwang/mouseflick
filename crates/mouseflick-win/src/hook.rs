@@ -8,7 +8,8 @@
 //!   locks, no allocation, no files, no questions to other programs.
 //! - **It only keeps what is its own.** The trigger's press is held back
 //!   until the engine thread knows what it was; a plain click is given back
-//!   ([`click`]), a press where gestures are off too ([`hand_back`]). A
+//!   ([`click`]), a press where gestures are off too ([`hand_back`]), and a
+//!   left click that need not wait for its release at once ([`quick`]). A
 //!   release is kept only if its press was. Input made by programs is left
 //!   alone.
 //! - **Nothing grows.** Events go through a queue of fixed size. Should the
@@ -52,7 +53,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
 };
 
-use crate::{OUR_INPUT, desktop, integrity, journal};
+use crate::{OUR_INPUT, desktop, integrity, journal, quick};
 
 /// What the hook saw, and where the pointer was.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,6 +83,9 @@ pub enum Kind {
     /// The press is void: the left button went down with no gesture bound to
     /// it, or the trigger went down again without its release seen.
     Cancel,
+    /// The left button went down where a click need not wait for it to come
+    /// up (see [`quick`]): make the whole click now.
+    QuickClick,
 }
 
 // ---------------------------------------------------------------------------
@@ -413,7 +417,11 @@ fn keeps(msg: u32, info: &MSLLHOOKSTRUCT) -> bool {
         // press decides about the next.
         KEPT.fetch_and(!gesture_bit(ButtonGesture::Click(b)), AcqRel);
     }
-    let live = state_of(PRESS.load(Acquire)) == LIVE;
+    let state = state_of(PRESS.load(Acquire));
+    let live = state == LIVE;
+    if !live && matches!(msg, WM_MOUSEMOVE | WM_MOUSEWHEEL | WM_LBUTTONUP) {
+        quick::stir();
+    }
     match button {
         Some((b, true)) if b == trigger => {
             BY_HAND.fetch_add(1, Relaxed);
@@ -445,6 +453,15 @@ fn keeps(msg: u32, info: &MSLLHOOKSTRUCT) -> bool {
                 PRESS.store(IDLE, Release);
             }
             ours
+        }
+        Some((b @ Button::Left, true))
+            if state == IDLE && ENABLED.load(Acquire) && quick::fits(info.pt.x, info.pt.y) =>
+        {
+            let sent = pass_on(Kind::QuickClick);
+            if sent {
+                KEPT.fetch_or(gesture_bit(ButtonGesture::Click(b)), AcqRel);
+            }
+            sent
         }
         Some((b, true)) if live => {
             let bit = gesture_bit(ButtonGesture::Click(b));

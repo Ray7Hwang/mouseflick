@@ -3,8 +3,17 @@
 What changed for users, newest first. Versions follow
 [Semantic Versioning](https://semver.org).
 
-## 1.1.2
+## 1.2.0
 
+- Links, buttons and menus can answer the moment the left button goes down,
+  some 80 to 100 ms sooner: *Settings → Faster clicks*. Anything that can be
+  dragged or selected still waits for the button to come up, and so does all
+  of it while Alt is held. Windows with certain words in the title are left
+  out, to begin with those of trading sites; the list is yours to change. Off
+  unless you turn it on.
+- Explorer's right-click menu can be kept ready. Apps that add to it are each
+  started when it opens and ended half a minute later; kept loaded, they no
+  longer hold it up. Also under *Faster clicks*, and off unless turned on.
 - All letters and digits, `A` to `Z` and `0` to `9`, each as written and drawn
   from its other end: two gestures, as in StrokeIt. They are all in the gesture
   library now. `B`, `D`, `E`, `G`, `H`, `J`, `P`, `Q`, `R`, `X`, `Y`, `3`, `4`,

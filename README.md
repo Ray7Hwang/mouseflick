@@ -120,6 +120,8 @@ settings are open.
   its other end is a gesture of its own.
 - **Programs**: actions for one program only, and programs that are left alone.
 - **Pointer speed**: remembered for every mouse, and set when you change mice.
+- **Faster clicks**: if you like, links, buttons and menus answer when the button
+  goes down, and Explorer's right-click menu is kept ready.
 - **Coming from StrokeIt?** Import your `.sxp` or `.cfg` file and `STROKES.BIN`;
   see [Switching from StrokeIt](docs/STROKEIT.md).
 

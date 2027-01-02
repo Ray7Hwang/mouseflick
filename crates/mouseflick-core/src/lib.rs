@@ -4,6 +4,7 @@
 //! - [`gesture`], [`fit`], [`letters`], [`tolerance`]: names, shapes and how
 //!   a drawn stroke is compared with them;
 //! - [`engine`], [`press`]: from the events of one press to an action;
+//! - [`quick`]: where left clicks need not wait for the release;
 //! - [`teach`]: naming, learning and picturing gestures;
 //! - [`mice`], [`usage`], [`strokes`], [`window_size`]: the files kept beside the config;
 //! - [`strokeit`]: gestures and settings from StrokeIt.
@@ -26,6 +27,7 @@ pub mod keys;
 pub mod letters;
 pub mod mice;
 pub mod press;
+pub mod quick;
 pub mod release;
 pub mod store;
 pub mod strokeit;
