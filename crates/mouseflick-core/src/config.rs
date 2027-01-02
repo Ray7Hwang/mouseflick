@@ -131,7 +131,7 @@ impl Default for Preferences {
             trigger_button: Button::default(),
             ignore_key: IgnoreKey::default(),
             move_threshold_px: 10.0,
-            gesture_timeout_ms: 250,
+            gesture_timeout_ms: 500,
             recognizer: Strictness::default(),
             show_trail: true,
             trail_color: Rgb::ACCENT,

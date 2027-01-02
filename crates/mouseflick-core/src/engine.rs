@@ -318,29 +318,36 @@ impl Engine {
     /// does not depend on which of the two happens to be bound.
     ///
     /// A gesture the library knows only by StrokeIt codes is recognized
-    /// first, by the stroke's exact code.
+    /// first, by the stroke's exact code. A letter's code is the last resort:
+    /// its owner may write it in another order than the built-in one.
     pub fn evaluate(&self, points: &[Point], scope: &Scope) -> Outcome {
         if reach(points) < self.move_threshold_px {
             return Outcome::Click;
         }
         let trail = trim_ends(points, HOOK_PX);
         let Some(stroke) = Stroke::new(&trail) else { return Outcome::Click };
-        match self.by_code(points, scope).or_else(|| self.closest(&trail, &stroke, scope)) {
+        let fired = match self.by_code(points, scope) {
+            Some((false, fired)) => Some(fired),
+            letter => self.closest(&trail, &stroke, scope).or(letter.map(|(_, fired)| fired)),
+        };
+        match fired {
             Some(fired) => Outcome::Matched(fired),
             None => Outcome::Unrecognized(gesture::directions_name(&stroke.read())),
         }
     }
 
-    /// The gesture with exactly the stroke's StrokeIt code, if codes are the
-    /// only way to tell it.
-    fn by_code(&self, points: &[Point], scope: &Scope) -> Option<Fired> {
+    /// The gesture with exactly the stroke's StrokeIt code, if that is not one
+    /// told by its directions, and whether it is a letter with a shape.
+    fn by_code(&self, points: &[Point], scope: &Scope) -> Option<(bool, Fired)> {
         // StrokeIt reads the raw trail, jerks included.
         let name = self.library.as_ref()?.recognize(&strokeit::encode(&whole_pixels(points)))?;
         let key = gesture::key(name);
-        if self.gestures.iter().any(|g| g.key == key && g.shape.is_known()) {
+        let shape = self.gestures.iter().find(|g| g.key == key).map(|g| &g.shape);
+        let letter = matches!(shape, Some(Shape::Letter(_)));
+        if !letter && shape.is_some_and(Shape::is_known) {
             return None;
         }
-        self.lookup(&key, name, scope)
+        self.lookup(&key, name, scope).map(|fired| (letter, fired))
     }
 
     /// The gesture in use that the stroke resembles most, with its action.
@@ -388,16 +395,25 @@ impl Engine {
     /// nothing: it does not fall to the next best, which is how a line with
     /// a flick at its end would turn into a corner. A sequence that turns
     /// straight back where the stroke opens too wide is no candidate at all.
+    ///
+    /// An `Up` or `Down` that leans goes to the diagonal on that side, if it
+    /// is in use, sooner than halfway ([`Tolerance::upright`]).
     fn closest_line<'a>(&self, stroke: &Stroke, entries: &'a [Rc<Entry>]) -> Option<(&'a Entry, Fit)> {
         let dirs = |e: &'a Entry| -> Option<&'a [Direction]> {
             if let Shape::Directions(d) = &e.shape { Some(d) } else { None }
         };
-        entries
+        let (line, fit) = entries
             .iter()
             .filter_map(|e| Some((&**e, stroke.fit(dirs(e)?)?)))
             .filter(|(_, fit)| fit.opening <= self.tolerance.retrace)
             .min_by(|a, b| a.1.rank.total_cmp(&b.1.rank))
-            .filter(|(_, fit)| self.tolerance.accepts(fit))
+            .filter(|(_, fit)| self.tolerance.accepts(fit))?;
+        let diagonal = match dirs(line) {
+            Some(&[d]) => stroke.leans(d, self.tolerance.upright),
+            _ => None,
+        };
+        let taker = diagonal.and_then(|d| entries.iter().find(|e| dirs(e) == Some(&[d][..])));
+        Some((taker.map_or(line, |e| &**e), fit))
     }
 }
 
@@ -477,10 +493,98 @@ mod tests {
         // neither in between.
         let vee = |width: f64| run(&[(0.0, 0.0), (width / 2.0, 300.0), (width, 0.0)]);
         assert_eq!(name(&vee(30.0)), "Down-Up");
-        assert_eq!(name(&vee(108.0)), "?");
+        assert_eq!(name(&vee(102.0)), "?");
         assert_eq!(name(&vee(240.0)), "V");
         assert_eq!(engine.button(ButtonGesture::WheelUp, &Scope::global()).unwrap().action, "WHEEL_UP");
         assert_eq!(engine.button(ButtonGesture::WheelDown, &Scope::global()), None);
+    }
+
+    #[test]
+    fn a_c_may_be_angular_unless_that_is_a_gesture_of_its_own() {
+        let angle = path(&[(150.0, 0.0), (0.0, 130.0), (150.0, 260.0)]);
+        let run = |gestures: &[&str]| {
+            name(&Engine::new(&config(gestures)).evaluate(&angle, &Scope::global())).to_string()
+        };
+        assert_eq!(run(&["C", "C Reversed", "/ Down", "\\ Down"]), "C");
+        assert_eq!(run(&["C", "/ Down - \\ Down"]), "/ Down - \\ Down");
+    }
+
+    /// With everything bound at once: all letters and digits, each from both
+    /// ends, and all lines and corners.
+    #[test]
+    fn every_letter_and_digit_is_told_from_all_others() {
+        let mut names: Vec<String> =
+            ('A'..='Z').chain('0'..='9').flat_map(|c| [c.to_string(), format!("{c} Reversed")]).collect();
+        let written = names.len();
+        for a in Direction::ALL {
+            names.push(gesture::directions_name(&[a]));
+            for b in Direction::ALL.into_iter().filter(|b| b.is_diagonal() == a.is_diagonal() && *b != a) {
+                names.push(gesture::directions_name(&[a, b]));
+            }
+        }
+        let bound: Vec<&str> = names.iter().map(String::as_str).collect();
+        let mut cfg = config(&bound);
+        let same =
+            |name: &str| gesture::key(&gesture::canonical(gesture::builtin_alias(name).unwrap_or(name)));
+        for mode in [Strictness::Relaxed, Strictness::Strict] {
+            cfg.preferences.recognizer = mode;
+            let engine = Engine::new(&cfg);
+            assert_eq!(engine.unknown().count(), 0);
+            for drawn in &names[..written] {
+                let picture = crate::teach::picture(&cfg, drawn).unwrap();
+                for (w, h) in [(300.0, 300.0), (220.0, 300.0), (300.0, 240.0)] {
+                    let corners: Vec<(f64, f64)> = picture.iter().map(|p| (p.x * w, p.y * h)).collect();
+                    let outcome = engine.evaluate(&path(&corners), &Scope::global());
+                    assert_eq!(same(name(&outcome)), same(drawn), "{drawn} {w}x{h} {mode:?}: {outcome:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_leaning_up_or_down_goes_to_the_diagonal_in_use() {
+        let all = ["Up", "Down", "/ Up", "/ Down", "\\ Up", "\\ Down"];
+        let drawn = |cfg: &Config, lean: f64, down: bool| {
+            let (sin, cos) = lean.to_radians().sin_cos();
+            let y = if down { 200.0 } else { -200.0 };
+            let line = path(&[(0.0, 0.0), (200.0 * sin, y * cos)]);
+            name(&Engine::new(cfg).evaluate(&line, &Scope::global())).to_string()
+        };
+        let mut cfg = config(&all);
+        for (lean, up, down) in [
+            (0.0, "Up", "Down"),
+            (14.0, "Up", "Down"),
+            (-14.0, "Up", "Down"),
+            (18.0, "/ Up", "\\ Down"),
+            (-18.0, "\\ Up", "/ Down"),
+            (40.0, "/ Up", "\\ Down"),
+        ] {
+            assert_eq!(
+                (drawn(&cfg, lean, false).as_str(), drawn(&cfg, lean, true).as_str()),
+                (up, down),
+                "{lean}°"
+            );
+        }
+        // Drawn properly, each has its half.
+        cfg.preferences.recognizer = Strictness::Strict;
+        assert_eq!(drawn(&cfg, 18.0, true), "Down");
+        // With no diagonal there to mean instead, it is what it was.
+        assert_eq!(drawn(&config(&["Up", "Down", "/ Down"]), 18.0, true), "Down");
+    }
+
+    #[test]
+    fn a_letter_may_be_written_the_way_strokeit_learned_it() {
+        // An X from the top left: down to the right, up, and down to the left.
+        let drawn = path(&[(0.0, 0.0), (300.0, 300.0), (300.0, 0.0), (0.0, 300.0)]);
+        let mut cfg = config(&["X", "Right"]);
+        assert_eq!(name(&Engine::new(&cfg).evaluate(&drawn, &Scope::global())), "?");
+        let code = strokeit::encode(&whole_pixels(&drawn)).to_string();
+        cfg.gestures.push(GestureDef { codes: vec![code, "456".into()], ..GestureDef::new("X") });
+        let engine = Engine::new(&cfg);
+        assert_eq!(name(&engine.evaluate(&drawn, &Scope::global())), "X");
+        // What is another gesture's shape stays that gesture.
+        let right = path(&[(0.0, 0.0), (300.0, 0.0)]);
+        assert_eq!(name(&engine.evaluate(&right, &Scope::global())), "Right");
     }
 
     #[test]

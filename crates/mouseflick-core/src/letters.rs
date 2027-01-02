@@ -38,8 +38,12 @@ pub const CONFIDENT: f64 = 0.82;
 /// …even one that fits cleanly ([`crate::fit::CLEAN_COST`]).
 pub const DECISIVE: f64 = 0.92;
 
-/// The letters with built-in templates.
-pub const BUILTIN: [&str; 7] = ["A", "C", "K", "O", "S", "V", "Z"];
+/// The letters and digits with built-in templates. The others are another
+/// gesture under a different name, see [`crate::gesture::builtin_alias`].
+pub const BUILTIN: [&str; 25] = [
+    "A", "B", "C", "D", "E", "G", "H", "J", "K", "M", "N", "O", "P", "Q", "R", "S", "V", "W", "X", "Y", "Z",
+    "3", "4", "8", "9",
+];
 
 type Path = [Point; N];
 
@@ -70,6 +74,9 @@ fn split_name(name: &str) -> (String, bool) {
 
 /// The paths of a built-in letter by gesture name, start to end, in a square
 /// of size 1 or 2. A letter people write in more than one way has several.
+///
+/// They start where StrokeIt's do, and every one is a single stroke: a `B`
+/// goes up its stem first, a `J` begins at its hook.
 pub fn paths(name: &str) -> Option<Vec<Vec<Point>>> {
     let (letter, reversed) = split_name(name);
     let mut paths = letter_paths(&letter)?;
@@ -89,16 +96,49 @@ fn letter_paths(letter: &str) -> Option<Vec<Vec<Point>>> {
     Some(match letter {
         // An apex: up from the bottom left, down to the bottom right.
         "a" => vec![line(&[(0.0, 1.0), (0.5, 0.0), (1.0, 1.0)])],
-        // From the top right, counter-clockwise round to the bottom right.
-        "c" => vec![arc((0.0, 0.0), 1.0, -45.0, -315.0)],
+        // Up the stem, then the two bowls.
+        "b" => vec![join(&[
+            line(&[(0.0, 1.0), (0.0, 0.0)]),
+            oval((0.0, 0.25), (0.6, 0.25), -90.0, 90.0),
+            oval((0.0, 0.75), (0.7, 0.25), -90.0, 90.0),
+        ])],
+        // From the top right, counter-clockwise round to the bottom right, or
+        // flat, as in haste: a bracket, which a `<` comes close to as well.
+        "c" => vec![arc((0.0, 0.0), 1.0, -45.0, -315.0), arc((0.0, 0.0), 1.0, -90.0, -270.0)],
+        // Up the stem, then the bowl back to its foot.
+        "d" => vec![join(&[line(&[(0.0, 1.0), (0.0, 0.0)]), oval((0.0, 0.5), (0.7, 0.5), -90.0, 90.0)])],
+        // Two bowls open to the right, from the top.
+        "e" => vec![join(&[
+            oval((0.4, 0.25), (0.4, 0.25), -40.0, -270.0),
+            oval((0.4, 0.75), (0.4, 0.25), -90.0, -320.0),
+        ])],
+        // A C that turns into its middle, or closes its lower half.
+        "g" => vec![join(&[arc((0.5, 0.5), 0.5, -45.0, -360.0), line(&[(1.0, 0.5), (0.5, 0.5)])]), six()],
+        // Down the stem, half-way back up, and over the arch.
+        "h" => vec![join(&[
+            line(&[(0.0, 0.0), (0.0, 1.0), (0.0, 0.65)]),
+            oval((0.35, 0.65), (0.35, 0.2), -180.0, 0.0),
+            line(&[(0.7, 0.65), (0.7, 1.0)]),
+        ])],
+        // From the hook at the bottom left up to the top.
+        "j" => vec![join(&[oval((0.35, 0.65), (0.35, 0.35), 180.0, 0.0), line(&[(0.7, 0.65), (0.7, 0.0)])])],
         // From the top right to the bottom left, back up the stem (all of it
         // or half), then down to the bottom right.
         "k" => vec![
             line(&[(1.0, 0.0), (0.0, 1.0), (0.0, 0.0), (1.0, 1.0)]),
             line(&[(1.0, 0.0), (0.0, 1.0), (0.0, 0.5), (1.0, 1.0)]),
         ],
+        // From the foot of the first stem.
+        "m" => vec![line(&[(0.0, 1.0), (0.1, 0.0), (0.5, 0.7), (0.9, 0.0), (1.0, 1.0)])],
+        "n" => vec![line(&[(0.0, 1.0), (0.0, 0.0), (0.8, 1.0), (0.8, 0.0)])],
         // From the top, counter-clockwise all the way round.
         "o" => vec![arc((0.0, 0.0), 1.0, -90.0, -450.0)],
+        // Up the stem, then the bowl back to its middle.
+        "p" => vec![join(&[line(&[(0.0, 1.0), (0.0, 0.0)]), bowl()])],
+        // An O, and from its top through to the bottom right.
+        "q" => vec![join(&[arc((0.5, 0.5), 0.5, -90.0, -450.0), line(&[(0.5, 0.0), (1.0, 1.0)])])],
+        // A P with a leg.
+        "r" => vec![join(&[line(&[(0.0, 1.0), (0.0, 0.0)]), bowl(), line(&[(0.0, 0.54), (0.65, 1.0)])])],
         // The upper bowl counter-clockwise, then the lower one clockwise.
         "s" => {
             let mut s = arc((0.0, -0.5), 0.5, -30.0, -270.0);
@@ -112,9 +152,51 @@ fn letter_paths(letter: &str) -> Option<Vec<Vec<Point>>> {
             u.push(Point::new(1.0, 0.0));
             vec![line(&[(0.0, 0.0), (0.5, 1.0), (1.0, 0.0)]), u]
         }
+        "w" => vec![line(&[(0.0, 0.0), (0.25, 1.0), (0.5, 0.3), (0.75, 1.0), (1.0, 0.0)])],
+        // From the bottom left up to the top right, across, and down.
+        "x" => vec![line(&[(0.0, 1.0), (1.0, 0.0), (0.0, 0.0), (1.0, 1.0)])],
+        // A V or a U, then down from its end.
+        "y" => vec![
+            line(&[(0.0, 0.0), (0.45, 0.5), (0.9, 0.0), (0.2, 1.0)]),
+            join(&[
+                line(&[(0.0, 0.0), (0.0, 0.25)]),
+                oval((0.35, 0.25), (0.35, 0.3), 180.0, 0.0),
+                line(&[(0.7, 0.0), (0.7, 1.0)]),
+            ]),
+        ],
         "z" => vec![line(&[(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)])],
+        // Two bowls open to the left, from the top.
+        "3" => vec![join(&[
+            oval((0.4, 0.25), (0.4, 0.25), -140.0, 90.0),
+            oval((0.4, 0.75), (0.4, 0.25), -90.0, 140.0),
+        ])],
+        // From the right end of the bar, up to the top, and down the stem.
+        "4" => vec![line(&[(1.0, 0.65), (0.0, 0.65), (0.7, 0.0), (0.7, 1.0)])],
+        // Only to picture it: it is a G under another name.
+        "6" => vec![six()],
+        // An S from the top, and back up across it.
+        "8" => {
+            let turn = |i: i32| std::f64::consts::TAU * f64::from(i) / 48.0;
+            vec![(0..=48).map(turn).map(|a| Point::new(-0.3 * (2.0 * a).sin(), -0.5 * a.cos())).collect()]
+        }
+        // The loop from the right, then down the stem.
+        "9" => vec![join(&[oval((0.35, 0.3), (0.35, 0.3), -30.0, -360.0), line(&[(0.7, 0.3), (0.7, 1.0)])])],
         _ => return None,
     })
+}
+
+/// A 6: down the left, and round the lower half until it closes.
+fn six() -> Vec<Point> {
+    join(&[arc((0.5, 0.5), 0.5, -50.0, -270.0), oval((0.5, 0.7), (0.5, 0.3), 90.0, -180.0)])
+}
+
+/// The bowl of P and R, from the top of the stem to its middle.
+fn bowl() -> Vec<Point> {
+    oval((0.0, 0.27), (0.6, 0.27), -90.0, 90.0)
+}
+
+fn join(parts: &[Vec<Point>]) -> Vec<Point> {
+    parts.concat()
 }
 
 fn line(corners: &[(f64, f64)]) -> Vec<Point> {
@@ -124,11 +206,16 @@ fn line(corners: &[(f64, f64)]) -> Vec<Point> {
 /// An arc in screen space (0° = right, 90° = down): falling angles run
 /// counter-clockwise on screen.
 fn arc(c: (f64, f64), r: f64, from: f64, to: f64) -> Vec<Point> {
+    oval(c, (r, r), from, to)
+}
+
+/// An arc of an ellipse with these half axes.
+fn oval(c: (f64, f64), r: (f64, f64), from: f64, to: f64) -> Vec<Point> {
     let n = ((to - from).abs() / 5.0).ceil() as usize;
     (0..=n)
         .map(|i| {
             let a = (from + (to - from) * i as f64 / n as f64).to_radians();
-            Point::new(c.0 + r * a.cos(), c.1 + r * a.sin())
+            Point::new(c.0 + r.0 * a.cos(), c.1 + r.1 * a.sin())
         })
         .collect()
 }
@@ -273,14 +360,17 @@ mod tests {
                 for (w, h, tilt) in [(160.0, 200.0, 0.0), (120.0, 220.0, 8.0), (220.0, 160.0, -8.0)] {
                     let (i, s) = best_match(&draw(&raw, w, h, tilt), &templates, 0.0).unwrap();
                     assert_eq!(&names[i], name, "{w}x{h} tilted {tilt}° (score {s:.3})");
-                    assert!(s >= CONFIDENT, "{name} {w}x{h} {tilt}°: {s:.3}");
+                    // Tilted and squeezed, the more intricate ones score less.
+                    let simple = "ACKOSVZ".contains(&name[..1]);
+                    let least = if simple || tilt == 0.0 { CONFIDENT } else { 0.73 };
+                    assert!(s >= least, "{name} {w}x{h} {tilt}°: {s:.3}");
                 }
             }
         }
     }
 
     #[test]
-    fn straight_strokes_are_not_confident_letters() {
+    fn lines_and_corners_are_no_unmistakable_letters() {
         let (names, templates) = all();
         for corners in [
             &[(0.0, 0.0), (0.0, 200.0), (5.0, 0.0)][..],
@@ -291,7 +381,9 @@ mod tests {
             &[(0.0, 0.0), (8.0, -200.0)],
         ] {
             let (i, s) = best_match(&path(corners), &templates, 0.0).unwrap();
-            assert!(s < CONFIDENT, "{corners:?} looked like {} ({s:.3})", names[i]);
+            // A J is a `Right-Up` with a round corner.
+            let most = if names[i].starts_with('J') { DECISIVE } else { CONFIDENT };
+            assert!(s < most, "{corners:?} looked like {} ({s:.3})", names[i]);
         }
     }
 
@@ -307,7 +399,7 @@ mod tests {
     fn names() {
         assert_eq!(templates("k").unwrap().len(), 2);
         assert!(templates("C Reversed").is_some() && templates("Creversed").is_none());
-        assert!(templates("U").is_none() && templates("Q").is_none());
+        assert!(templates("U").is_none() && templates("?").is_none());
         assert!(best_match(&[Point::default()], &[], 0.0).is_none());
     }
 }

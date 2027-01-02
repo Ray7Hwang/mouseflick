@@ -9,7 +9,7 @@ use mouseflick_core::direction::Direction;
 use mouseflick_core::geometry::{Point, path_length};
 use mouseflick_core::gesture::{self, ButtonGesture, Shape};
 use mouseflick_core::i18n::fill;
-use mouseflick_core::{letters, teach};
+use mouseflick_core::teach;
 
 use crate::Glyph;
 use crate::words::Words;
@@ -157,6 +157,7 @@ pub enum Kind {
     Lines,
     Diagonals,
     Letters,
+    Digits,
     Buttons,
 }
 
@@ -167,6 +168,7 @@ impl Kind {
             Kind::Lines => w.l_lines,
             Kind::Diagonals => w.l_diagonals,
             Kind::Letters => w.l_letters,
+            Kind::Digits => w.l_digits,
             Kind::Buttons => w.l_buttons,
         }
     }
@@ -189,15 +191,13 @@ pub fn catalogue(config: &Config) -> Vec<(Kind, Vec<String>)> {
         &[DownRight, UpLeft],
         &[UpLeft, DownRight],
     ];
-    let mut letters: Vec<&str> = letters::BUILTIN.to_vec();
-    letters.extend(["U", "L", "T", "F"]);
-    letters.sort_unstable();
-    letters.dedup();
-    let letters = letters.iter().flat_map(|l| [l.to_string(), format!("{l} Reversed")]);
-    let groups: [(Kind, Vec<String>); 4] = [
+    // Each as written, and then from its other end.
+    let written = |from: char, to: char| (from..=to).flat_map(|c| [c.to_string(), format!("{c} Reversed")]);
+    let groups: [(Kind, Vec<String>); 5] = [
         (Kind::Lines, lines.collect()),
         (Kind::Diagonals, diagonals.iter().map(|d| gesture::directions_name(d)).collect()),
-        (Kind::Letters, letters.collect()),
+        (Kind::Letters, written('A', 'Z').collect()),
+        (Kind::Digits, written('0', '9').collect()),
         (Kind::Buttons, ButtonGesture::ALL.iter().map(|b| b.name().to_string()).collect()),
     ];
     // The user's are what no built-in group has.

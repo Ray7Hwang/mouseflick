@@ -115,8 +115,9 @@ settings are open.
 
 - **Actions**: keys, text, programs and links, windows, mouse clicks, media keys,
   volume, messages, and several steps in a row.
-- **Gestures**: eight directions and their combinations, letters, shapes of your
-  own, the wheel and the other mouse buttons.
+- **Gestures**: eight directions and their combinations, all letters and digits,
+  shapes of your own, the wheel and the other mouse buttons. A letter drawn from
+  its other end is a gesture of its own.
 - **Programs**: actions for one program only, and programs that are left alone.
 - **Pointer speed**: remembered for every mouse, and set when you change mice.
 - **Coming from StrokeIt?** Import your `.sxp` or `.cfg` file and `STROKES.BIN`;

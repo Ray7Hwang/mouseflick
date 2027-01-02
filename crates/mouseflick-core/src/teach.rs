@@ -3,10 +3,10 @@
 use crate::command::is_default;
 use crate::config::{Config, GestureDef};
 use crate::engine::whole_pixels;
-use crate::fit::Stroke;
+use crate::fit::{CLEAN_COST, Stroke};
 use crate::geometry::{Point, reach, trim_ends};
 use crate::gesture::{self, ButtonGesture, HOOK_PX, Shape};
-use crate::letters::{self, CONFIDENT, Template};
+use crate::letters::{self, CONFIDENT, DECISIVE, Template};
 use crate::strokeit::{self, Code, Library, Transform};
 use crate::tolerance::Tolerance;
 
@@ -26,18 +26,28 @@ pub fn identify(config: &Config, points: &[Point]) -> Option<String> {
     let trail = trim_ends(points, HOOK_PX);
     let stroke = Stroke::new(&trail)?;
     let tolerance = Tolerance::of(config.preferences.recognizer);
-    let directions = gesture::directions_name(&stroke.read());
+    let legs = stroke.read();
+    let directions = gesture::directions_name(&legs);
+    // `Right-Up` resembles a J; drawn cleanly, a corner is what it is.
+    let corner = legs.len() <= 2
+        && !legs.iter().any(|d| d.is_diagonal())
+        && stroke.fit(&legs).is_some_and(|f| f.cost <= CLEAN_COST);
+    let enough = if corner { DECISIVE } else { CONFIDENT };
     // As when a gesture is drawn for real, a line drawn there and back is no
     // letter.
     if tolerance.may_be_letter(stroke.fold()) {
         let shapes = known_shapes(config);
         let best = letters::best_match(&trail, shapes.iter().map(|(_, t)| t), tolerance.letter);
         if let Some((i, score)) = best
-            && (score >= CONFIDENT || directions.is_empty())
+            && (score >= enough || directions.is_empty())
         {
             return Some(shapes[i].0.clone());
         }
     }
+    let directions = match legs[..] {
+        [d] => stroke.leans(d, tolerance.upright).map_or(directions, |d| gesture::directions_name(&[d])),
+        _ => directions,
+    };
     (!is_default(&directions)).then_some(directions)
 }
 
@@ -99,7 +109,9 @@ fn picture_of(config: &Config, name: &str, depth: u8) -> Option<Vec<Point>> {
         return None;
     }
     let entry = config.gesture(name);
-    let alias = entry.and_then(|g| g.alias.as_deref()).or_else(|| gesture::builtin_alias(name));
+    // A letter that has a picture of its own shows that one.
+    let builtin = || gesture::builtin_alias(name).filter(|_| letters::paths(name).is_none());
+    let alias = entry.and_then(|g| g.alias.as_deref()).or_else(builtin);
     if let Some(alias) = alias.filter(|_| depth < 8)
         && let Some(path) = picture_of(config, alias, depth + 1)
     {
@@ -124,7 +136,7 @@ fn picture_of(config: &Config, name: &str, depth: u8) -> Option<Vec<Point>> {
     let entry = entry?;
     let code = code_of(entry).or_else(|| {
         let (transform, target) = Transform::parse_special(entry.special.as_deref()?);
-        Some(transform.apply(&code_of(config.gesture(target)?)?))
+        Some(transform.undo(&code_of(config.gesture(target)?)?))
     })?;
     // The middles of the cells of StrokeIt's 3×3 grid.
     Some(code.regions().iter().map(|&r| [i32::from((r - 1) % 3), i32::from((r - 1) / 3)].into()).collect())
@@ -153,6 +165,8 @@ mod tests {
         let cfg = Config::default();
         let name = |corners: &[(f64, f64)]| identify(&cfg, &path(corners));
         assert_eq!(name(&[(0.0, 300.0), (0.0, 0.0), (300.0, 0.0)]).as_deref(), Some("Up-Right"));
+        assert_eq!(name(&[(0.0, 0.0), (200.0, 0.0), (200.0, -200.0)]).as_deref(), Some("Right-Up"));
+        assert_eq!(name(&[(0.0, 0.0), (65.0, 200.0)]).as_deref(), Some("\\ Down"));
         assert_eq!(name(&[(0.0, 0.0), (200.0, 0.0), (0.0, 200.0), (200.0, 200.0)]).as_deref(), Some("Z"));
         assert_eq!(name(&[(0.0, 0.0), (2.0, 1.0)]), None);
         // Down and back up 12° apart is no V, though it scores as one.
@@ -188,6 +202,8 @@ mod tests {
         assert_eq!(picture(&cfg, "Up").unwrap(), [p(0.5, 1.0), p(0.5, 0.0)]);
         assert!(picture(&cfg, "C Reversed").unwrap().len() > 10);
         assert!(picture(&cfg, "U").is_some());
+        // The same gesture as a G, but it looks like a 6.
+        assert!(picture(&cfg, "6").is_some() && picture(&cfg, "6") != picture(&cfg, "G"));
         assert_eq!((picture(&cfg, "WHEEL_UP"), picture(&cfg, "Nothing")), (None, None));
         // Entries known only by a code, or as a transform of another.
         cfg.gestures.push(GestureDef { codes: vec!["7863".into()], ..GestureDef::new("Hook") });

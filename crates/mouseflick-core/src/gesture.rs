@@ -4,7 +4,8 @@
 //! - straight strokes and corners: `Up`, `Down-Right`, `Up-Down-Up`;
 //! - diagonals `/ Up` (↗), `/ Down` (↙), `\ Up` (↖), `\ Down` (↘) and
 //!   sequences of them, `/ Down - / Up`;
-//! - letters drawn as written, `C`, and from the other end, `C Reversed`;
+//! - letters and digits drawn as written, `C`, and from the other end,
+//!   `C Reversed`, which is a gesture of its own;
 //! - the wheel or another button while the trigger is held: `WHEEL_UP`,
 //!   `LBUTTON_DOWN`, `XBUTTON1_DOWN`;
 //! - any other name, for shapes recorded in the gesture library.
@@ -132,7 +133,7 @@ pub fn canonical(name: &str) -> String {
     }
 }
 
-/// Letters that are another gesture under a different name.
+/// Letters and digits that are another gesture under a different name.
 const ALIASES: &[(&str, &str)] = &[
     ("U", "V"),
     ("U Reversed", "V Reversed"),
@@ -144,18 +145,18 @@ const ALIASES: &[(&str, &str)] = &[
     ("F Reversed", "Up-Right"),
     ("I", "Down"),
     ("I Reversed", "Up"),
-    ("N", "Up - \\ Down - Up"),
-    ("N Reversed", "Down - \\ Up - Down"),
-    ("M", "Up - \\ Down - / Up - Down"),
-    ("M Reversed", "Up - / Down - \\ Up - Down"),
-    ("W", "\\ Down - / Up - \\ Down - / Up"),
-    ("W Reversed", "/ Down - \\ Up - / Down - \\ Up"),
     ("7", "Right - / Down"),
     ("7 Reversed", "/ Up - Left"),
     ("1", "Down"),
+    ("1 Reversed", "Up"),
     ("2", "Z"),
+    ("2 Reversed", "Z Reversed"),
     ("5", "S"),
+    ("5 Reversed", "S Reversed"),
+    ("6", "G"),
+    ("6 Reversed", "G Reversed"),
     ("0", "O"),
+    ("0 Reversed", "O Reversed"),
 ];
 
 /// The gesture a letter is another name for, if any.

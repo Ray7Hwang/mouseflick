@@ -4,7 +4,9 @@
 use super::code::{Code, cell_at, position};
 use crate::config::{Config, GestureDef};
 
-/// How a gesture's codes are made from another's.
+/// What makes a gesture out of another one: StrokeIt changes the *drawn*
+/// stroke like this, and then looks for it among the other's codes. So
+/// `Z special=3N` is a stroke that, turned three quarters, is an N.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Transform {
     /// Drawn from the other end (`!`).
@@ -35,10 +37,9 @@ impl Transform {
         }
     }
 
-    /// The code of the transformed gesture.
+    /// The code to look for when `code` was drawn.
     pub fn apply(&self, code: &Code) -> Code {
-        let cells = code.regions().iter().map(|&cell| {
-            let (mut row, mut column) = position(cell);
+        self.change(code, |(mut row, mut column)| {
             if self.flipped {
                 row = 2 - row;
             }
@@ -48,8 +49,28 @@ impl Transform {
             for _ in 0..self.turns {
                 (row, column) = (column, 2 - row);
             }
-            cell_at((row, column))
-        });
+            (row, column)
+        })
+    }
+
+    /// The other way round: what to draw for `code` to be looked for.
+    pub fn undo(&self, code: &Code) -> Code {
+        self.change(code, |(mut row, mut column)| {
+            for _ in 0..self.turns {
+                (row, column) = (2 - column, row);
+            }
+            if self.mirrored {
+                column = 2 - column;
+            }
+            if self.flipped {
+                row = 2 - row;
+            }
+            (row, column)
+        })
+    }
+
+    fn change(&self, code: &Code, place: impl Fn((u8, u8)) -> (u8, u8)) -> Code {
+        let cells = code.regions().iter().map(|&cell| cell_at(place(position(cell))));
         if self.reversed { Code::simplified(cells.rev()) } else { Code::simplified(cells) }
     }
 }
@@ -144,8 +165,7 @@ impl Library {
             let (flags, name) = spec.split_at(n);
             Some((Transform::parse_special(flags).0, self.find(self.resolve(name))?))
         });
-        source
-            .is_some_and(|(transform, i)| self.gestures[i].codes.iter().any(|c| transform.apply(c) == *code))
+        source.is_some_and(|(transform, i)| self.gestures[i].codes.contains(&transform.apply(code)))
     }
 
     fn find(&self, name: &str) -> Option<usize> {
@@ -226,14 +246,31 @@ mod tests {
             ("1|", "1", "9"), // mirrored first
             ("", "452", "42"),
         ] {
-            assert_eq!(Transform::parse_special(spec).0.apply(&code(from)), code(to), "{spec}{from}");
+            let transform = Transform::parse_special(spec).0;
+            assert_eq!(transform.apply(&code(from)), code(to), "{spec}{from}");
+            if from != "452" {
+                assert_eq!(transform.undo(&code(to)), code(from), "{spec}{from} undone");
+            }
         }
+    }
+
+    /// Entries of StrokeIt's own library, drawn as written: a letter must
+    /// not come out as the same one drawn from its other end.
+    #[test]
+    fn turned_letters_are_not_their_reverse() {
+        let lib = library(
+            "N 7415963 \n Z special=3N \n ZR special=1N \n S special=|3N \n SR special=|1N \n NR special=-||N",
+        );
+        check(
+            &lib,
+            &[("1235789", "Z"), ("9875321", "ZR"), ("3215987", "S"), ("7895123", "SR"), ("3695147", "NR")],
+        );
     }
 
     #[test]
     fn ordinary_gestures_come_before_special_ones() {
         let lib = library(
-            "Left special=|right 741 456 \n Right 456 \n Also 456 321 \n Down special=1Right \n Off off 999",
+            "Left special=|right 741 456 \n Right 456 \n Also 456 321 \n Up special=1Right \n Off off 999",
         );
         check(
             &lib,
@@ -242,7 +279,7 @@ mod tests {
                 ("321", "Also"),
                 ("654", "Left"),
                 ("741", "Left"),
-                ("258", "Down"),
+                ("852", "Up"),
                 ("999", "-"),
             ],
         );

@@ -7,8 +7,9 @@
 //! [`Tolerance::retrace`] the stroke is a retraced line and no letter, from
 //! [`Tolerance::letter_opening`] it may be a letter and is no retraced line,
 //! and in between it is neither: drawn again, not guessed at. The numbers
-//! were set on some eight hundred logged strokes: retraces opened 0–13°
-//! (24° in haste), the narrowest letters 23.6°.
+//! were set on some nine thousand logged strokes: retraces opened up to 20°,
+//! and nearly every stroke that came to nothing between that and 23° was
+//! drawn again as a letter.
 
 use crate::config::Strictness;
 use crate::fit::Fit;
@@ -26,16 +27,33 @@ pub struct Tolerance {
     pub letter_opening: f64,
     /// The least score (0–1) for a letter or recorded shape.
     pub letter: f64,
+    /// How far `Up` and `Down` may lean, in degrees, before the diagonal on
+    /// that side takes the stroke, if it is in use. Halfway is 22.5.
+    pub upright: f64,
 }
 
 impl Tolerance {
     /// Draw it properly: legs within about 23° of their direction.
-    pub const STRICT: Tolerance =
-        Tolerance { cost: 0.08, leg_cost: 0.10, retrace: 16.0, letter_opening: 30.0, letter: 0.82 };
+    pub const STRICT: Tolerance = Tolerance {
+        cost: 0.08,
+        leg_cost: 0.10,
+        retrace: 16.0,
+        letter_opening: 30.0,
+        letter: 0.82,
+        upright: 22.5,
+    };
     /// Draw it roughly: legs up to 30° off, corners as round as a quarter
-    /// circle, scrawled letters.
-    pub const RELAXED: Tolerance =
-        Tolerance { cost: 0.13, leg_cost: 0.18, retrace: 18.0, letter_opening: 23.0, letter: 0.75 };
+    /// circle, scrawled letters. People draw `Up` and `Down` straight and
+    /// diagonals steep: of the logged `Down`s that leaned over 16°, four in
+    /// five were drawn again at once, as the diagonal.
+    pub const RELAXED: Tolerance = Tolerance {
+        cost: 0.13,
+        leg_cost: 0.18,
+        retrace: 18.0,
+        letter_opening: 20.5,
+        letter: 0.75,
+        upright: 16.0,
+    };
 
     pub fn of(mode: Strictness) -> Tolerance {
         match mode {
@@ -65,6 +83,7 @@ mod tests {
         let (s, r) = (Tolerance::STRICT, Tolerance::RELAXED);
         assert!(s.cost < r.cost && s.leg_cost < r.leg_cost && s.retrace < r.retrace);
         assert!(s.letter_opening > r.letter_opening && s.letter > r.letter);
+        assert!(r.upright < 22.5 && s.upright <= 22.5);
     }
 
     #[test]

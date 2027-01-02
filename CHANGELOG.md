@@ -3,6 +3,27 @@
 What changed for users, newest first. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## 1.1.2
+
+- All letters and digits, `A` to `Z` and `0` to `9`, each as written and drawn
+  from its other end: two gestures, as in StrokeIt. They are all in the gesture
+  library now. `B`, `D`, `E`, `G`, `H`, `J`, `P`, `Q`, `R`, `X`, `Y`, `3`, `4`,
+  `6`, `8` and `9` are new.
+- A tall and narrow `W`, or `W Reversed`, is recognized. It used to do nothing.
+- With a gesture library imported from StrokeIt, the settings window no
+  longer names a `Z` as a `Z` drawn backwards, nor a `W` as an `M` drawn
+  backwards.
+- A `C` drawn in haste, flat or angular like a `<`, is taken for a `C`. So is
+  `C Reversed`. A `/ Down - \ Down` of your own still wins where it is drawn
+  cleanly.
+- `Up` and `Down` have to be drawn straighter when the diagonal next to them is
+  in use: from a lean of 16° on, not 22.5°, the stroke is the diagonal. Most
+  that leaned further were meant to be one. *Strict* recognition is unchanged.
+- A narrow `V` or `C` is recognized from an opening of 20.5° on, not 23°.
+- Holding still cancels a gesture after half a second, not a quarter: most
+  gestures lost that way were finished, with the button about to be let go.
+  This is for new setups; yours is under *Settings*.
+
 ## 1.1.1
 
 - Giving a maximized window a share of the screen, or moving it, takes one

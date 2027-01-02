@@ -64,8 +64,8 @@ ways at once:
 
 - **as lines**: how well its legs fit a sequence of the eight directions, such
   as `Up-Right`;
-- **as a shape**: how closely it resembles a built-in letter or the samples you
-  drew yourself, whatever its size.
+- **as a shape**: how closely it resembles a built-in letter or digit, or
+  the samples you drew yourself, whatever its size.
 
 A clear letter wins unless the lines fit cleanly, too; then only an
 unmistakable one does. A stroke too rough for the gesture it resembles most is

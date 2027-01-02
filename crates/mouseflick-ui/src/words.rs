@@ -397,6 +397,7 @@ words! {
     l_lines: "Lines", "方向", "方向";
     l_diagonals: "Diagonals", "斜線", "斜线";
     l_letters: "Letters", "字母", "字母";
+    l_digits: "Digits", "數字", "数字";
     l_own: "Yours", "自己的手勢", "自己的手势";
     l_buttons: "Wheel and buttons", "滾輪和按鍵", "滚轮和按键";
     l_by_lines: "Told by its directions, so there is nothing to learn", "依方向辨識，不需要學習", "按方向认，不用学习";

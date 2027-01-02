@@ -174,6 +174,20 @@ impl Stroke {
             .map(|f| f.opening)
     }
 
+    /// The diagonal that a line drawn `Up` or `Down` leans toward, if it
+    /// leans more than `limit` degrees. `None` for any other direction.
+    pub fn leans(&self, along: Direction, limit: f64) -> Option<Direction> {
+        let (left, right) = match along {
+            Direction::Up => (Direction::UpLeft, Direction::UpRight),
+            Direction::Down => (Direction::DownLeft, Direction::DownRight),
+            _ => return None,
+        };
+        // From end to end, without the flicks there.
+        let (a, b) = (self.points[MIN_LEG], self.points[STEPS - MIN_LEG]);
+        let (dx, dy) = (b.x - a.x, b.y - a.y);
+        (dx.abs().atan2(dy.abs()).to_degrees() > limit).then_some(if dx < 0.0 { left } else { right })
+    }
+
     /// The sequence the stroke reads as on its own, with no gestures to
     /// choose from: the cheapest path through the eight directions, paying
     /// for every turn, short legs dropped.
